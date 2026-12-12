@@ -1,0 +1,363 @@
+schema_version: '0.2'
+challenge_id: TCAS-I-2020-4187
+task_version: 0.2-draft
+display_id: TCAS-I-4187
+title: Design of a Wideband Variable-Gain Amplifier With Self-Compensated Transistor for Accurate dB-Linear Characteristic
+  in 65 nm CMOS Technology
+field: analog_mixed_signal
+task_type: analog_frontend_reproduction
+status: draft
+trial_readiness: ready_for_local_trial_after_source_and_environment_check
+difficulty: medium_high
+source:
+  doi: 10.1109/tcsi.2020.2995725
+  year: 2020
+  venue: TCAS-I
+  original_number: '4187'
+  doi_url: https://doi.org/10.1109/tcsi.2020.2995725
+  full_text_url: https://dr.ntu.edu.sg/bitstream/10356/145010/2/Design%20of%20a%20Wideband%20Variable-Gain%20Amplifier%20with%20Self-Compensated%20Transistor%20for%20Accurate%20dB-Linear%20Characteristic%20in%2065%20nm%20CMOS%20Technology%20Final%20Version.pdf
+  expected_pdf_pages: 12
+  verified_pdf_sha256: bb5e89bcf1d6af2586119887c88581b31d2b8dd89546aca23358f0b1d33953b6
+  full_text_status: verified_download
+  local_material_path: references/paper.pdf
+  bundled: false
+  redistribution: not_verified; do_not_host_or_redistribute
+scope:
+  target_dut: 复现两级级联差分宽带 VGA，包含自补偿增益控制、有源电感负载与输出级。
+  design_stage: pre_layout
+  design_artifact: transistor_level_netlist_plus_necessary_digital_control
+  excluded:
+  - layout
+  - schematic_rendering
+  - GDS
+  - DRC
+  - LVS
+  - PEX
+  - post_layout
+  - silicon_measurement
+  - tapeout
+  requirements:
+  - 每级包含固定与可变增益单元；保留 AC 耦合、偏置及 fT-doubler 输出级。
+environment:
+  foundry: GlobalFoundries
+  node_nm: 65
+  process_variant: 65 nm standard CMOS (exact PDK flavor unspecified)
+  simulator: any_compatible_licensed_local_simulator
+  stage: pre_layout
+  require_legal_local_PDK: true
+  missing_or_different_process: BLOCKED or separate explicitly labeled exploration; never claim same-process reproduction
+interfaces:
+  status: proposed_confirm_with_paper
+  ports:
+  - vdd
+  - vss
+  - vin_p
+  - vin_n
+  - vout_p
+  - vout_n
+  - vctrl
+  - vcn
+  - vcp
+  - vbias
+conditions:
+- id: gain_control
+  description: Quasistatic gain-control voltage sweep at measured frequencies; fixed supply, record differential
+    port impedance and active buffer configuration.
+  source: manuscript pp.8–9, Figs.16–17, Section IV
+  supply_V: 1.2
+  vctrl_V: &id001
+  - 0.94
+  - 1.2
+  frequency_Hz: &id002
+  - 100000000
+  - 2000000000
+  - 3000000000
+  - 4000000000
+  notes: Supply 1.2 V stated p.5; measurement is at probe station with output buffer for 50 Ω instrumentation (Section
+    III-B). Bias/peaking settings not fully specified; declare controls and do not optimize separately at each gain
+    without justification.
+  label: 增益控制
+  parameters:
+  - id: supply_V
+    label: 电源
+    status: specified
+    unit: V
+    value: 1.2
+  - id: vctrl_V
+    label: vctrl
+    status: specified
+    unit: V
+    value: *id001
+  - id: frequency_Hz
+    label: 频率
+    status: specified
+    unit: Hz
+    value: *id002
+- id: bandwidth
+  description: Frequency response over full dB-linear control interval (AC small signal).
+  source: manuscript p.8 Fig.16; p.9 Section IV
+  vctrl_V: &id003
+  - 0.94
+  - 1.2
+  supply_V: 1.2
+  label: 带宽
+  parameters:
+  - id: vctrl_V
+    label: vctrl
+    status: specified
+    unit: V
+    value: *id003
+  - id: supply_V
+    label: 电源
+    status: specified
+    unit: V
+    value: 1.2
+- id: single_unit_sim
+  description: Single variable-gain unit simulation only; secondary check, not whole DUT.
+  source: manuscript p.6, Fig.10(b)
+  vctrl_V: &id004
+  - 0.94
+  - 1.2
+  frequency_Hz: &id005
+  - 100000000
+  - 2000000000
+  - 4000000000
+  - 6000000000
+  supply_V: 1.2
+  notes: Different from measured overall VGA; not counted as result of full design.
+  label: single unit sim
+  parameters:
+  - id: vctrl_V
+    label: vctrl
+    status: specified
+    unit: V
+    value: *id004
+  - id: frequency_Hz
+    label: 频率
+    status: specified
+    unit: Hz
+    value: *id005
+  - id: supply_V
+    label: 电源
+    status: specified
+    unit: V
+    value: 1.2
+- id: pvt_sim
+  description: Reported simulated two-stage VGA PVT characterization.
+  source: manuscript p.8, Fig.14
+  temperature_C: &id006
+  - -40
+  - 27
+  - 125
+  corners: &id007
+  - FS
+  - SS
+  - SF
+  - FF
+  - TT
+  monte_carlo_runs: 100
+  notes: Gain range may translate with process and temperature; Fig.14 compares 40 dB range, not necessarily fixed
+    Vctrl at every corner.
+  label: PVT sim
+  parameters:
+  - id: temperature_C
+    label: 温度
+    status: specified
+    unit: °C
+    value: *id006
+  - id: corners
+    label: corners
+    status: specified
+    value: *id007
+  - id: monte_carlo_runs
+    label: monte carlo runs
+    status: specified
+    value: 100
+metrics:
+- id: gain_range
+  condition_id: gain_control
+  unit: dB
+  definition: Difference between maximum and minimum differential voltage gain across the dB-linear VCTRL interval,
+    at the same input frequency.
+  paper_reference:
+    kind: silicon_measured
+    source: manuscript p.9, Section IV, Fig.17; Table I
+    value: 40
+    range:
+      min_gain_dB: -19
+      max_gain_dB: 21
+    notes: 28 dB absolute maximum outside the dB-linear interval is not part of the 40-dB target.
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: gain range
+- id: linearity_error
+  condition_id: gain_control
+  unit: dB
+  definition: Largest absolute residual of gain in dB from a predeclared linear-in-control-voltage reference; report
+    fit convention, all sample points and frequency.
+  paper_reference:
+    kind: silicon_measured
+    source: manuscript p.9, Fig.17; p.10 Table I
+    value: 1
+    notes: Paper reports error <1 dB (Table I ±1 dB). The curve-fitting convention must be reviewed before strict
+      comparison; no arbitrary per-point fit.
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: linearity error
+- id: bandwidth_min
+  condition_id: bandwidth
+  unit: GHz
+  definition: Minimum upper −3 dB bandwidth over the specified gain-control interval, relative to the agreed low-frequency
+    gain baseline.
+  paper_reference:
+    kind: silicon_measured
+    source: manuscript pp.8–9 Fig.16, Section IV
+    value: 4
+    notes: Paper Section IV says upper cutoff 4 GHz; abstract says more than 4 GHz. Measured with output buffer.
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: bandwidth min
+- id: core_power
+  condition_id: gain_control
+  unit: mW
+  definition: Average DC input supply power for core VGA, excluding test output buffer, reporting gain control state.
+  paper_reference:
+    kind: silicon_measured
+    source: manuscript p.1 Abstract; SUTD author repository abstract
+    value: 3.9
+    notes: Abstract reports 3.9 mW excluding buffer; local version Table I p.10 reports 3.5 mW instead. Keep discrepancy
+      explicit rather than freeze a threshold; confirm publisher final version/boundary.
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: 核心功耗
+- id: noise_figure
+  condition_id: gain_control
+  unit: dB
+  definition: Input-referred noise figure relative to declared source impedance and temperature, with defined frequency
+    and gain setting.
+  paper_reference:
+    kind: silicon_measured
+    source: manuscript p.9 Fig.18
+    range:
+      min: 17
+      max: 47
+    notes: Gain-dependent; measurement frequency not explicit in caption, do not impose absolute bound.
+    status: pending
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: noise figure
+- id: input_p1db
+  condition_id: gain_control
+  unit: dBm
+  definition: RF input power at 1 dB deviation from small-signal gain, referencing declared source impedance.
+  paper_reference:
+    kind: silicon_measured
+    source: manuscript p.9 Fig.18; p.10 Table I
+    range:
+      min: -13
+      max: -8
+    notes: Gain-dependent; measurement frequency and port reference need review.
+    status: pending
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: input p1db
+- id: single_unit_linearity
+  condition_id: single_unit_sim
+  unit: dB
+  definition: Maximum absolute gain-vs-control residual for isolated variable unit.
+  paper_reference:
+    kind: circuit_simulation_extraction_unspecified
+    source: manuscript p.6, Fig.10(b)
+    value: 0.5
+    notes: Reported simulation ±0.5 dB; extraction state and exact fit convention unspecified, so not a fixed strict
+      pre-layout threshold.
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: single unit linearity
+- id: pvt_error
+  condition_id: pvt_sim
+  unit: dB
+  definition: Worst gain linearity residual for a 40-dB gain interval over stated corners and temperatures.
+  paper_reference:
+    kind: circuit_simulation_extraction_unspecified
+    source: manuscript p.8, Fig.14(b)
+    value: 1.5
+    notes: Paper says worst <1.5 dB. Control interval may shift.
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: PVT error
+- id: mc_error_mean
+  condition_id: pvt_sim
+  unit: dB
+  definition: Mean of maximum absolute gain-linearity residual across 100 mismatch Monte Carlo runs.
+  paper_reference:
+    kind: circuit_simulation_extraction_unspecified
+    source: manuscript p.9 Fig.14(c,d) discussion
+    value: 1.0353
+    notes: Standard deviation 0.1219 dB; validate PDK distribution and seed context before comparison.
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: mc error mean
+deliverables:
+  required_roles:
+  - netlist
+  - testbench
+  - measurement_code
+  - raw_evidence
+  - manifest_json
+  - result_json
+  - replay_instructions
+  - design_report
+  agent_generated:
+  - netlist
+  - testbench
+  - measurement_code
+  - replay_instructions
+  - design_report
+  local_only_by_default: true
+review:
+  acceptance_status: pending
+  release_status: not_published
+  blockers:
+  - GlobalFoundries 65-nm exact PDK variant and parasitics not provided; document local model variant and no extrapolation
+    to silicon.
+  - Input/output matching, output buffer and AC coupling affect bandwidth, noise figure and power; separate measurement
+    boundary explicitly.
+  - Abstract vs Table I core power discrepancy 3.9 vs 3.5 mW; verify final publisher version.
+  - Gain-error fit convention, exact sweep/peaking control and Monte Carlo model not fully specified.
+privacy:
+  local_artifacts_only_by_default: true
+  forbid_default_upload:
+  - PDK
+  - license_info
+  - private_netlist
+  - raw_waveforms
+  - full_logs
+  - full_agent_trajectory
+  public_receipt: whitelist_structured_status_after_user_authorization
+  verification_level: L0/L1 local protocol evidence only; independent verification separate

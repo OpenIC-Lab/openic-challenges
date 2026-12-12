@@ -1,0 +1,1359 @@
+schema_version: '0.2'
+challenge_id: TVLSI-2020-224
+task_version: 0.2-draft
+display_id: TVLSI-224
+title: A Compact 0.3-V Class AB Bulk-Driven OTA
+field: analog_mixed_signal
+task_type: analog_frontend_reproduction
+status: draft
+trial_readiness: ready_for_local_trial_after_source_and_environment_check
+difficulty: 进阶
+source:
+  doi: 10.1109/tvlsi.2019.2937206
+  year: 2020
+  venue: TVLSI
+  original_number: '224'
+  doi_url: https://doi.org/10.1109/tvlsi.2019.2937206
+  full_text_url: null
+  expected_pdf_pages: 9
+  verified_pdf_sha256: 82807f5bf9efde3312822793c3a920921e33c1860f0d3ef2658c1be94b2b598f
+  full_text_status: verified_user_supplied
+  local_material_path: references/paper.pdf
+  bundled: false
+  redistribution: publisher_license_restricted; do_not_host_or_redistribute
+  authors:
+  - Tomasz Kulej
+  - Fabian Khateb
+scope:
+  target_dut: 复现 TSMC 180 nm 工艺的 0.3 V 体驱动 Class AB OTA，重点验证低功耗、增益、带宽、稳定性和压摆率。
+  design_stage: pre_layout
+  design_artifact: transistor_level_netlist_plus_necessary_digital_control
+  excluded:
+  - layout
+  - schematic_rendering
+  - GDS
+  - DRC
+  - LVS
+  - PEX
+  - post_layout
+  - silicon_measurement
+  - tapeout
+  requirements:
+  - 按 Fig. 1 复现无尾体驱动差分输入级、两级 Miller OTA、前馈零点补偿与推挽 Class AB 输出级；保留体端驱动与偏置支路。
+  - 以 0.3 V、IB = 2.5 nA 为主要工作点；论文最初设计目标为 CL = 20 pF、GBW = 3.7 kHz、PM = 60°、DR = 60 dB，实际硅片测试负载为 30 pF（含 PCB 寄生）；两种负载分别报告，不混用。
+  - 采用本地合法工艺的有独立体端 MOS 模型；如偏置电流源为外部激励，须声明并计入系统功耗边界。
+  - 0.5 V、IB = 40 nA 工作点及工艺、温度、失配分析用于验证扩展性能；区分单次仿真与统计结果。
+environment:
+  foundry: TSMC
+  node_nm: 180
+  process_variant: TSMC 0.18 µm CMOS；确认具备独立体端器件及模型
+  simulator: any_compatible_licensed_local_simulator
+  stage: pre_layout
+  require_legal_local_PDK: true
+  missing_or_different_process: BLOCKED or separate explicitly labeled exploration; never claim same-process reproduction
+interfaces:
+  status: proposed_confirm_with_paper
+  ports:
+  - vinp
+  - vinn
+  - vout
+  - vdd
+  - vss
+  - bias_current
+conditions:
+- id: meas_30
+  description: 小信号开环响应与功耗；瞬态采用单位增益电压跟随器、250 mVpp 阶跃输入。
+  source: p.227 Figs.4,7; p.228 Table IV
+  label: 0.3 V / 30 pF · 实测工况
+  parameters:
+  - id: supply_V
+    label: 电源
+    status: specified
+    unit: V
+    value: 0.3
+  - id: bias_current_nA
+    label: 偏置电流
+    status: specified
+    unit: nA
+    value: 2.5
+  - id: load_capacitance_pF
+    label: 负载电容
+    status: specified
+    unit: pF
+    value: 30
+  - id: ac_frequency_Hz
+    label: 开环扫频
+    status: specified
+    unit: Hz
+    value:
+    - 1
+    - 10000
+  - id: step_amplitude_mVpp
+    label: 阶跃幅值
+    status: specified
+    unit: mVpp
+    value: 250
+  - id: feedback_configuration
+    label: 瞬态配置
+    status: specified
+    value: 单位增益跟随器
+  - id: input_common_mode_V
+    label: 输入共模
+    status: pending
+    unit: V
+  - id: temperature_C
+    label: 温度
+    status: pending
+    unit: °C
+- id: sim_30
+  description: 对照论文 Table IV 的匹配负载仿真；单独报告 DC 增益与 1 Hz 增益。
+  source: p.228 Tables IV,V
+  label: 0.3 V / 30 pF · 论文仿真
+  parameters:
+  - id: supply_V
+    label: 电源
+    status: specified
+    unit: V
+    value: 0.3
+  - id: bias_current_nA
+    label: 偏置电流
+    status: specified
+    unit: nA
+    value: 2.5
+  - id: load_capacitance_pF
+    label: 负载电容
+    status: specified
+    unit: pF
+    value: 30
+  - id: process_corner
+    label: 工艺角
+    status: specified
+    value: TT
+  - id: temperature_C
+    label: 温度
+    status: specified
+    unit: °C
+    value: 27
+  - id: input_common_mode_V
+    label: 输入共模
+    status: pending
+    unit: V
+- id: sim_20
+  description: 对照作者设计负载下的仿真结果；不得当作 30 pF 硅片测试结果。
+  source: p.226 Section III; p.228 Table IV
+  label: 0.3 V / 20 pF · 论文仿真
+  parameters:
+  - id: supply_V
+    label: 电源
+    status: specified
+    unit: V
+    value: 0.3
+  - id: bias_current_nA
+    label: 偏置电流
+    status: specified
+    unit: nA
+    value: 2.5
+  - id: load_capacitance_pF
+    label: 负载电容
+    status: specified
+    unit: pF
+    value: 20
+  - id: input_common_mode_V
+    label: 输入共模
+    status: pending
+    unit: V
+  - id: temperature_C
+    label: 温度
+    status: pending
+    unit: °C
+- id: cm_sweep
+  description: 在固定供电和负载下扫描输入共模，验证开环增益、GBW及稳定性随共模变化。
+  source: p.227 Figs.5,6
+  label: 输入共模扫描
+  parameters:
+  - id: supply_V
+    label: 电源
+    status: specified
+    unit: V
+    value: 0.3
+  - id: bias_current_nA
+    label: 偏置电流
+    status: specified
+    unit: nA
+    value: 2.5
+  - id: load_capacitance_pF
+    label: 负载电容
+    status: specified
+    unit: pF
+    value: 30
+  - id: common_mode_scan_mV
+    label: 输入共模范围
+    status: specified
+    unit: mV
+    value:
+    - 0
+    - 300
+  - id: gain_frequency_Hz
+    label: 增益测量频率
+    status: specified
+    unit: Hz
+    value: 1
+  - id: temperature_C
+    label: 温度
+    status: pending
+    unit: °C
+- id: sine_follower
+  description: 单位增益跟随器，正弦输入；注明实测总谐波失真时的输入幅度。
+  source: p.227–228 Fig.8
+  label: 正弦跟随与失真
+  parameters:
+  - id: supply_V
+    label: 电源
+    status: specified
+    unit: V
+    value: 0.3
+  - id: bias_current_nA
+    label: 偏置电流
+    status: specified
+    unit: nA
+    value: 2.5
+  - id: load_capacitance_pF
+    label: 负载电容
+    status: specified
+    unit: pF
+    value: 30
+  - id: frequency_Hz
+    label: 正弦频率
+    status: specified
+    unit: Hz
+    value: 10
+  - id: thd_input_amplitude_mVpp
+    label: THD 输入幅值
+    status: specified
+    unit: mVpp
+    value: 255
+  - id: feedback_configuration
+    label: 测试配置
+    status: specified
+    value: 单位增益跟随器
+- id: supply_05
+  description: 论文重复测量所用较高供电和偏置；非主要 0.3 V 功耗比较工况。
+  source: p.227 Section IV-A
+  label: 0.5 V 扩展工作点
+  parameters:
+  - id: supply_V
+    label: 电源
+    status: specified
+    unit: V
+    value: 0.5
+  - id: bias_current_nA
+    label: 偏置电流
+    status: specified
+    unit: nA
+    value: 40
+  - id: load_capacitance_pF
+    label: 负载电容
+    status: specified
+    unit: pF
+    value: 30
+  - id: input_common_mode_V
+    label: 输入共模
+    status: pending
+    unit: V
+  - id: temperature_C
+    label: 温度
+    status: pending
+    unit: °C
+- id: mc_30
+  description: 按论文的 200 次统计规模复现；声明模型与随机种子，报告统计而非单次工作点。
+  source: p.228 Table III, p.229 Figs.9,10
+  label: 失配 Monte Carlo
+  parameters:
+  - id: supply_V
+    label: 电源
+    status: specified
+    unit: V
+    value: 0.3
+  - id: bias_current_nA
+    label: 偏置电流
+    status: specified
+    unit: nA
+    value: 2.5
+  - id: load_capacitance_pF
+    label: 负载电容
+    status: specified
+    unit: pF
+    value: 30
+  - id: runs
+    label: 样本数
+    status: specified
+    unit: count
+    value: 200
+  - id: temperature_C
+    label: 温度
+    status: pending
+    unit: °C
+  - id: process_corner
+    label: 工艺角
+    status: pending
+- id: process_corners
+  description: 按论文顺序比较 nMOS/pMOS 工艺角。
+  source: p.228 Table V, upper block
+  label: 工艺角（27 °C）
+  parameters:
+  - id: supply_V
+    label: 电源
+    status: specified
+    unit: V
+    value: 0.3
+  - id: bias_current_nA
+    label: 偏置电流
+    status: specified
+    unit: nA
+    value: 2.5
+  - id: load_capacitance_pF
+    label: 负载电容
+    status: specified
+    unit: pF
+    value: 30
+  - id: corners
+    label: 工艺角
+    status: specified
+    value:
+    - SS
+    - SF
+    - TT
+    - FS
+    - FF
+  - id: temperature_C
+    label: 温度
+    status: specified
+    unit: °C
+    value: 27
+- id: temperature_corners
+  description: 比较 TT 工艺角的三个温度点。
+  source: p.228 Table V, lower block
+  label: 温度（TT）
+  parameters:
+  - id: supply_V
+    label: 电源
+    status: specified
+    unit: V
+    value: 0.3
+  - id: bias_current_nA
+    label: 偏置电流
+    status: specified
+    unit: nA
+    value: 2.5
+  - id: load_capacitance_pF
+    label: 负载电容
+    status: specified
+    unit: pF
+    value: 30
+  - id: process_corner
+    label: 工艺角
+    status: specified
+    value: TT
+  - id: temperatures_C
+    label: 温度
+    status: specified
+    unit: °C
+    value:
+    - 0
+    - 27
+    - 70
+metrics:
+- id: meas_gain_1hz
+  condition_id: meas_30
+  unit: dB
+  definition: 有效直流工作点下，1 Hz 的开环差分电压增益。
+  paper_reference:
+    kind: silicon_measured
+    value: 64.7
+    source: p.228 Table IV
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: 增益 @ 1 Hz
+- id: sim30_gain_1hz
+  condition_id: sim_30
+  unit: dB
+  definition: 有效直流工作点下，1 Hz 的开环差分电压增益。
+  paper_reference:
+    kind: author_simulation
+    value: 67.1
+    source: p.228 Table IV
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: 增益 @ 1 Hz
+- id: meas_gbw
+  condition_id: meas_30
+  unit: kHz
+  definition: 开环单位增益频率。
+  paper_reference:
+    kind: silicon_measured
+    value: 2.96
+    source: p.228 Table IV
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: 增益带宽积
+- id: sim30_gbw
+  condition_id: sim_30
+  unit: kHz
+  definition: 开环单位增益频率。
+  paper_reference:
+    kind: author_simulation
+    value: 2.94
+    source: p.228 Table IV
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: 增益带宽积
+- id: meas_pm
+  condition_id: meas_30
+  unit: deg
+  definition: 在单位增益交越处取得相位裕度。
+  paper_reference:
+    kind: silicon_measured
+    value: 52
+    source: p.228 Table IV
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: 相位裕度
+- id: sim30_pm
+  condition_id: sim_30
+  unit: deg
+  definition: 在单位增益交越处取得相位裕度。
+  paper_reference:
+    kind: author_simulation
+    value: 54.7
+    source: p.228 Table IV
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: 相位裕度
+- id: meas_power
+  condition_id: meas_30
+  unit: nW
+  definition: OTA 必要供电与偏置的稳态功耗，注明电流源边界。
+  paper_reference:
+    kind: silicon_measured
+    value: 12.6
+    source: p.228 Table IV
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: 功耗
+- id: sim30_power
+  condition_id: sim_30
+  unit: nW
+  definition: OTA 必要供电与偏置的稳态功耗，注明电流源边界。
+  paper_reference:
+    kind: author_simulation
+    value: 12.6
+    source: p.228 Table IV
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: 功耗
+- id: meas_sr_plus
+  condition_id: meas_30
+  unit: V/ms
+  definition: 电压跟随器上升阶跃压摆率，注明提取区间。
+  paper_reference:
+    kind: silicon_measured
+    value: 1.9
+    source: p.228 Table IV
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: 上升压摆率
+- id: sim30_sr_plus
+  condition_id: sim_30
+  unit: V/ms
+  definition: 电压跟随器上升阶跃压摆率，注明提取区间。
+  paper_reference:
+    kind: author_simulation
+    value: 2.0
+    source: p.228 Table IV
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: 上升压摆率
+- id: meas_sr_minus
+  condition_id: meas_30
+  unit: V/ms
+  definition: 电压跟随器下降阶跃压摆率绝对值，注明提取区间。
+  paper_reference:
+    kind: silicon_measured
+    value: 6.4
+    source: p.228 Table IV
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: 下降压摆率
+- id: sim30_sr_minus
+  condition_id: sim_30
+  unit: V/ms
+  definition: 电压跟随器下降阶跃压摆率绝对值，注明提取区间。
+  paper_reference:
+    kind: author_simulation
+    value: 6.5
+    source: p.228 Table IV
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: 下降压摆率
+- id: meas_settle
+  condition_id: meas_30
+  unit: us
+  definition: 阶跃输出进入且保持在最终值 1% 误差带内的时间；注明测量区间。
+  paper_reference:
+    kind: silicon_measured
+    value: 446
+    source: p.228 Table IV
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: 1% 建立时间
+- id: sim30_settle
+  condition_id: sim_30
+  unit: us
+  definition: 阶跃输出进入且保持在最终值 1% 误差带内的时间；注明测量区间。
+  paper_reference:
+    kind: author_simulation
+    value: 483
+    source: p.228 Table IV
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: 1% 建立时间
+- id: meas_cmrr
+  condition_id: meas_30
+  unit: dB
+  definition: 直流差模增益与共模增益之比，以 dB 表示。
+  paper_reference:
+    kind: silicon_measured
+    value: 110
+    source: p.228 Table IV
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: 直流 CMRR
+- id: sim30_cmrr
+  condition_id: sim_30
+  unit: dB
+  definition: 直流差模增益与共模增益之比，以 dB 表示。
+  paper_reference:
+    kind: author_simulation
+    value: 127.6
+    source: p.228 Table IV
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: 直流 CMRR
+- id: meas_psrr
+  condition_id: meas_30
+  unit: dB
+  definition: 直流差模增益与供电到输出增益之比，以 dB 表示。
+  paper_reference:
+    kind: silicon_measured
+    value: 56
+    source: p.228 Table IV
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: 直流 PSRR
+- id: sim30_psrr
+  condition_id: sim_30
+  unit: dB
+  definition: 直流差模增益与供电到输出增益之比，以 dB 表示。
+  paper_reference:
+    kind: author_simulation
+    value: 62.6
+    source: p.228 Table IV
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: 直流 PSRR
+- id: meas_input_current
+  condition_id: meas_30
+  unit: pA
+  definition: 输入共模在 0 至 VDD 范围内的最大输入电流绝对值。
+  paper_reference:
+    kind: silicon_measured
+    value:
+      op: <
+      value: 100
+    source: p.228 Table IV
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: 输入电流上限
+- id: sim30_input_current
+  condition_id: sim_30
+  unit: pA
+  definition: 输入共模在 0 至 VDD 范围内的最大输入电流绝对值。
+  paper_reference:
+    kind: author_simulation
+    value:
+      op: <
+      value: 80
+    source: p.228 Table IV
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: 输入电流上限
+- id: meas_sr_avg
+  condition_id: meas_30
+  unit: V/ms
+  definition: 上升与下降压摆率绝对值的算术平均。
+  paper_reference:
+    kind: silicon_measured
+    value: 4.15
+    source: p.224 Abstract; p.228 Table IV
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: 平均压摆率
+- id: sim30_gain_dc
+  condition_id: sim_30
+  unit: dB
+  definition: 零频开环差分电压增益；不与 1 Hz 增益混用。
+  paper_reference:
+    kind: author_simulation
+    value: 68.9
+    source: p.228 Table IV
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: 直流开环增益
+- id: sim30_thermal_noise
+  condition_id: sim_30
+  unit: uV/sqrt(Hz)
+  definition: 输入参考热噪声谱密度，区别于含 1/f 噪声的总噪声。
+  paper_reference:
+    kind: author_simulation
+    value: 1.6
+    source: p.228 Table IV
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: 输入参考热噪声
+- id: sim20_gbw
+  condition_id: sim_20
+  unit: kHz
+  definition: 开环单位增益频率。
+  paper_reference:
+    kind: author_simulation
+    value: 3.34
+    source: p.228 Table IV
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: 增益带宽积
+- id: sim20_pm
+  condition_id: sim_20
+  unit: deg
+  definition: 在单位增益交越处取得相位裕度。
+  paper_reference:
+    kind: author_simulation
+    value: 62.4
+    source: p.228 Table IV
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: 相位裕度
+- id: sim20_sr_plus
+  condition_id: sim_20
+  unit: V/ms
+  definition: 电压跟随器上升阶跃压摆率，注明提取区间。
+  paper_reference:
+    kind: author_simulation
+    value: 2.8
+    source: p.228 Table IV
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: 上升压摆率
+- id: sim20_sr_minus
+  condition_id: sim_20
+  unit: V/ms
+  definition: 电压跟随器下降阶跃压摆率绝对值，注明提取区间。
+  paper_reference:
+    kind: author_simulation
+    value: 6.6
+    source: p.228 Table IV
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: 下降压摆率
+- id: sim20_settle
+  condition_id: sim_20
+  unit: us
+  definition: 阶跃输出进入且保持在最终值 1% 误差带内的时间；注明测量区间。
+  paper_reference:
+    kind: author_simulation
+    value: 283
+    source: p.228 Table IV
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: 1% 建立时间
+- id: cm_gain_mid
+  condition_id: cm_sweep
+  unit: dB
+  definition: 在 50–250 mV 输入共模范围内的最小 1 Hz 开环增益。
+  paper_reference:
+    kind: silicon_measured
+    value:
+      op: '>'
+      value: 52
+    source: p.227 Fig.5 and text
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: 共模 50–250 mV 最小增益
+- id: cm_gain_rails_near
+  condition_id: cm_sweep
+  unit: dB
+  definition: 在 20 mV 和 280 mV 输入共模下分别读取 1 Hz 开环增益。
+  paper_reference:
+    kind: silicon_measured
+    value:
+      op: '>'
+      value: 33
+    source: p.227 Fig.5 and text
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: 距供电轨 20 mV 的增益
+- id: cm_gbw_variation
+  condition_id: cm_sweep
+  unit: '%'
+  definition: 报告同一共模范围内 GBW 最大/最小值与变化百分比，声明归一化口径。
+  paper_reference:
+    kind: silicon_measured
+    value:
+      op: <
+      value: 6.5
+    source: p.227 Fig.6 and text
+    status: specified
+    notes: 原文未说明变化百分比的归一化分母。
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: 共模 50–250 mV 的 GBW 变化
+- id: thd
+  condition_id: sine_follower
+  unit: '%'
+  definition: 按所声明谐波数量和稳定时间窗计算 THD，注明输入幅值、频率。
+  paper_reference:
+    kind: silicon_measured
+    value: 1
+    source: p.227 Section IV-A
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: 总谐波失真（255 mVpp）
+- id: rail_to_rail
+  condition_id: sine_follower
+  unit: qualitative
+  definition: 检查轨到轨输入的跟随波形和输出摆幅，不将输入范围等同无失真输出范围。
+  paper_reference:
+    kind: silicon_measured
+    value: 10 Hz 轨到轨输入可跟随
+    source: p.227–228 Fig.8
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: 轨到轨跟随
+- id: supply05_gbw
+  condition_id: supply_05
+  unit: kHz
+  definition: 开环单位增益频率。
+  paper_reference:
+    kind: silicon_measured
+    value: 50.1
+    source: p.227 Section IV-A
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: 增益带宽积
+- id: supply05_pm
+  condition_id: supply_05
+  unit: deg
+  definition: 在单位增益交越处取得相位裕度。
+  paper_reference:
+    kind: silicon_measured
+    value: 53.2
+    source: p.227 Section IV-A
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: 相位裕度
+- id: supply05_gain_1hz
+  condition_id: supply_05
+  unit: dB
+  definition: 有效直流工作点下，1 Hz 的开环差分电压增益。
+  paper_reference:
+    kind: silicon_measured
+    value: 68
+    source: p.227 Section IV-A
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: 增益 @ 1 Hz
+- id: supply05_cmrr
+  condition_id: supply_05
+  unit: dB
+  definition: 直流差模增益与共模增益之比，以 dB 表示。
+  paper_reference:
+    kind: silicon_measured
+    value: 107
+    source: p.227 Section IV-A
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: 直流 CMRR
+- id: mc_offset_sigma
+  condition_id: mc_30
+  unit: mV
+  definition: 200 次失配仿真的输入参考失调电压标准差。
+  paper_reference:
+    kind: author_simulation
+    value: 3.2
+    source: p.228 Table IV note b
+    status: specified
+    notes: 硅片 5 个样品的实测标准差另为 3.2 mV（Table IV note a）；不可当作单次偏差限值。
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: 输入失调标准差
+- id: mc_gain_dc
+  condition_id: mc_30
+  unit: dB
+  definition: 在所有有效 MC 样本中分别报告均值、标准差、最小值、最大值和成功样本数。零频开环差分电压增益；不与 1 Hz 增益混用。
+  paper_reference:
+    kind: author_simulation
+    value:
+      min: 68.94
+      max: 69.04
+      samples: 200
+    source: p.228 Table III
+    status: specified
+    notes: 论文均值 69.0，标准差 0.0178 dB。
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: 直流增益
+- id: mc_gbw
+  condition_id: mc_30
+  unit: kHz
+  definition: 在所有有效 MC 样本中分别报告均值、标准差、最小值、最大值和成功样本数。开环单位增益频率。
+  paper_reference:
+    kind: author_simulation
+    value:
+      min: 2.73
+      max: 3.45
+      samples: 200
+    source: p.228 Table III
+    status: specified
+    notes: 论文均值 3.03，标准差 0.132 kHz。
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: 增益带宽积
+- id: mc_pm
+  condition_id: mc_30
+  unit: deg
+  definition: 在所有有效 MC 样本中分别报告均值、标准差、最小值、最大值和成功样本数。在单位增益交越处取得相位裕度。
+  paper_reference:
+    kind: author_simulation
+    value:
+      min: 52.8
+      max: 56.4
+      samples: 200
+    source: p.228 Table III
+    status: specified
+    notes: 论文均值 54.4，标准差 0.69 deg。
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: 相位裕度
+- id: mc_settle
+  condition_id: mc_30
+  unit: us
+  definition: 在所有有效 MC 样本中分别报告均值、标准差、最小值、最大值和成功样本数。阶跃输出进入且保持在最终值 1% 误差带内的时间；注明测量区间。
+  paper_reference:
+    kind: author_simulation
+    value:
+      min: 493.85
+      max: 494.75
+      samples: 200
+    source: p.228 Table III
+    status: specified
+    notes: 论文均值 494，标准差 0.212 us。
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: 1% 建立时间
+- id: mc_cmrr
+  condition_id: mc_30
+  unit: dB
+  definition: 在所有有效 MC 样本中分别报告均值、标准差、最小值、最大值和成功样本数。直流差模增益与共模增益之比，以 dB 表示。
+  paper_reference:
+    kind: author_simulation
+    value:
+      min: 125.9
+      max: 128.7
+      samples: 200
+    source: p.228 Table III
+    status: specified
+    notes: 论文均值 128，标准差 0.346 dB。
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: 直流 CMRR
+- id: mc_psrr
+  condition_id: mc_30
+  unit: dB
+  definition: 在所有有效 MC 样本中分别报告均值、标准差、最小值、最大值和成功样本数。直流差模增益与供电到输出增益之比，以 dB 表示。
+  paper_reference:
+    kind: author_simulation
+    value:
+      min: 68.87
+      max: 68.97
+      samples: 200
+    source: p.228 Table III
+    status: specified
+    notes: 论文均值 68.9，标准差 0.018 dB。
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: 直流 PSRR
+- id: mc_supply_current
+  condition_id: mc_30
+  unit: nA
+  definition: 在所有有效 MC 样本中分别报告均值、标准差、最小值、最大值和成功样本数。
+  paper_reference:
+    kind: author_simulation
+    value:
+      min: 37.5
+      max: 47.0
+      samples: 200
+    source: p.228 Table III
+    status: specified
+    notes: 论文均值 42.1，标准差 1.79 nA。
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: 供电电流
+- id: process_corners_power
+  condition_id: process_corners
+  unit: nW
+  definition: 分别报告各条件，而非仅给总体最优值。OTA 必要供电与偏置的稳态功耗，注明电流源边界。
+  paper_reference:
+    kind: author_simulation
+    value:
+      SS: 12
+      SF: 12.7
+      TT: 12.6
+      FS: 12.5
+      FF: 13.2
+    source: p.228 Table V, upper block
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: 功耗
+- id: process_corners_gain_dc
+  condition_id: process_corners
+  unit: dB
+  definition: 分别报告各条件，而非仅给总体最优值。零频开环差分电压增益；不与 1 Hz 增益混用。
+  paper_reference:
+    kind: author_simulation
+    value:
+      SS: 69
+      SF: 67.7
+      TT: 68.9
+      FS: 69.2
+      FF: 67.5
+    source: p.228 Table V, upper block
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: 直流增益
+- id: process_corners_gbw
+  condition_id: process_corners
+  unit: kHz
+  definition: 分别报告各条件，而非仅给总体最优值。开环单位增益频率。
+  paper_reference:
+    kind: author_simulation
+    value:
+      SS: 2.87
+      SF: 2.92
+      TT: 2.94
+      FS: 2.95
+      FF: 3
+    source: p.228 Table V, upper block
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: 增益带宽积
+- id: process_corners_pm
+  condition_id: process_corners
+  unit: deg
+  definition: 分别报告各条件，而非仅给总体最优值。在单位增益交越处取得相位裕度。
+  paper_reference:
+    kind: author_simulation
+    value:
+      SS: 53.9
+      SF: 55.4
+      TT: 54.7
+      FS: 54.2
+      FF: 55.6
+    source: p.228 Table V, upper block
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: 相位裕度
+- id: process_corners_sr_plus
+  condition_id: process_corners
+  unit: V/ms
+  definition: 分别报告各条件，而非仅给总体最优值。电压跟随器上升阶跃压摆率，注明提取区间。
+  paper_reference:
+    kind: author_simulation
+    value:
+      SS: 1.8
+      SF: 1.9
+      TT: 2
+      FS: 2
+      FF: 2
+    source: p.228 Table V, upper block
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: 上升压摆率
+- id: process_corners_sr_minus
+  condition_id: process_corners
+  unit: V/ms
+  definition: 分别报告各条件，而非仅给总体最优值。电压跟随器下降阶跃压摆率绝对值，注明提取区间。
+  paper_reference:
+    kind: author_simulation
+    value:
+      SS: 5.4
+      SF: 5.6
+      TT: 6.5
+      FS: 6.9
+      FF: 6.6
+    source: p.228 Table V, upper block
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: 下降压摆率
+- id: process_corners_cmrr
+  condition_id: process_corners
+  unit: dB
+  definition: 分别报告各条件，而非仅给总体最优值。直流差模增益与共模增益之比，以 dB 表示。
+  paper_reference:
+    kind: author_simulation
+    value:
+      SS: 106
+      SF: 102
+      TT: 127
+      FS: 105
+      FF: 102
+    source: p.228 Table V, upper block
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: 直流 CMRR
+- id: process_corners_psrr
+  condition_id: process_corners
+  unit: dB
+  definition: 分别报告各条件，而非仅给总体最优值。直流差模增益与供电到输出增益之比，以 dB 表示。
+  paper_reference:
+    kind: author_simulation
+    value:
+      SS: 59
+      SF: 64.3
+      TT: 62.6
+      FS: 61.8
+      FF: 62.7
+    source: p.228 Table V, upper block
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: 直流 PSRR
+- id: temperature_corners_power
+  condition_id: temperature_corners
+  unit: nW
+  definition: 分别报告各条件，而非仅给总体最优值。OTA 必要供电与偏置的稳态功耗，注明电流源边界。
+  paper_reference:
+    kind: author_simulation
+    value:
+      0 °C: 11.7
+      27 °C: 12.6
+      70 °C: 14.3
+    source: p.228 Table V, lower block
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: 功耗
+- id: temperature_corners_gain_dc
+  condition_id: temperature_corners
+  unit: dB
+  definition: 分别报告各条件，而非仅给总体最优值。零频开环差分电压增益；不与 1 Hz 增益混用。
+  paper_reference:
+    kind: author_simulation
+    value:
+      0 °C: 68.6
+      27 °C: 68.9
+      70 °C: 64.4
+    source: p.228 Table V, lower block
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: 直流增益
+- id: temperature_corners_gbw
+  condition_id: temperature_corners
+  unit: kHz
+  definition: 分别报告各条件，而非仅给总体最优值。开环单位增益频率。
+  paper_reference:
+    kind: author_simulation
+    value:
+      0 °C: 2.99
+      27 °C: 2.94
+      70 °C: 2.86
+    source: p.228 Table V, lower block
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: 增益带宽积
+- id: temperature_corners_pm
+  condition_id: temperature_corners
+  unit: deg
+  definition: 分别报告各条件，而非仅给总体最优值。在单位增益交越处取得相位裕度。
+  paper_reference:
+    kind: author_simulation
+    value:
+      0 °C: 54.3
+      27 °C: 54.7
+      70 °C: 55.8
+    source: p.228 Table V, lower block
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: 相位裕度
+- id: temperature_corners_sr_plus
+  condition_id: temperature_corners
+  unit: V/ms
+  definition: 分别报告各条件，而非仅给总体最优值。电压跟随器上升阶跃压摆率，注明提取区间。
+  paper_reference:
+    kind: author_simulation
+    value:
+      0 °C: 1.9
+      27 °C: 2
+      70 °C: 1.9
+    source: p.228 Table V, lower block
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: 上升压摆率
+- id: temperature_corners_sr_minus
+  condition_id: temperature_corners
+  unit: V/ms
+  definition: 分别报告各条件，而非仅给总体最优值。电压跟随器下降阶跃压摆率绝对值，注明提取区间。
+  paper_reference:
+    kind: author_simulation
+    value:
+      0 °C: 5.6
+      27 °C: 6.5
+      70 °C: 5.9
+    source: p.228 Table V, lower block
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: 下降压摆率
+- id: temperature_corners_cmrr
+  condition_id: temperature_corners
+  unit: dB
+  definition: 分别报告各条件，而非仅给总体最优值。直流差模增益与共模增益之比，以 dB 表示。
+  paper_reference:
+    kind: author_simulation
+    value:
+      0 °C: 103.4
+      27 °C: 127
+      70 °C: 93.8
+    source: p.228 Table V, lower block
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: 直流 CMRR
+- id: temperature_corners_psrr
+  condition_id: temperature_corners
+  unit: dB
+  definition: 分别报告各条件，而非仅给总体最优值。直流差模增益与供电到输出增益之比，以 dB 表示。
+  paper_reference:
+    kind: author_simulation
+    value:
+      0 °C: 57.6
+      27 °C: 62.6
+      70 °C: 60
+    source: p.228 Table V, lower block
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: 直流 PSRR
+deliverables:
+  required_roles:
+  - netlist
+  - testbench
+  - measurement_code
+  - raw_evidence
+  - manifest_json
+  - result_json
+  - replay_instructions
+  - design_report
+  agent_generated:
+  - netlist
+  - testbench
+  - measurement_code
+  - replay_instructions
+  - design_report
+  local_only_by_default: true
+review:
+  acceptance_status: pending
+  release_status: not_published
+  blockers:
+  - 正式验收阈值尚未冻结，当前仅为论文参考值及本地试验任务。
+  - 合法 TSMC 180 nm 工艺的独立体端模型、偏置实现及许可证需在本地确认。
+  - 论文未明示标称共模、实测温度和部分测量提取口径；报告采用条件，缺失项不臆定。
+privacy:
+  local_artifacts_only_by_default: true
+  forbid_default_upload:
+  - PDK
+  - license_info
+  - private_netlist
+  - raw_waveforms
+  - full_logs
+  - full_agent_trajectory
+  public_receipt: whitelist_structured_status_after_user_authorization
+  verification_level: L0/L1 local protocol evidence only; independent verification separate
+track: planar_mature

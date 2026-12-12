@@ -1,0 +1,296 @@
+schema_version: '0.2'
+challenge_id: JSSC-2017-2979
+task_version: 0.2-draft
+display_id: JSSC-2979
+title: A 7.1-fJ/Conversion-Step 88-dB SFDR SAR ADC With Energy-Free “Swap To Reset”
+field: analog_mixed_signal
+task_type: analog_frontend_reproduction
+status: draft
+trial_readiness: ready_for_local_trial_after_source_and_environment_check
+difficulty: advanced
+source:
+  doi: 10.1109/jssc.2017.2742532
+  year: 2017
+  venue: JSSC
+  original_number: '2979'
+  doi_url: https://doi.org/10.1109/jssc.2017.2742532
+  full_text_url: https://pure.tue.nl/ws/files/90579794/08038759.pdf
+  expected_pdf_pages: 13
+  verified_pdf_sha256: 63badab15b3bdc5d70fbe5b1b57694b8220c2188b6838e4d89a5afbc24442959
+  full_text_status: verified_download
+  local_material_path: references/paper.pdf
+  bundled: false
+  redistribution: not_verified; do_not_host_or_redistribute
+scope:
+  target_dut: 复现 12 位差分异步 SAR ADC，包含 split-monotonic CDAC、MSB 电容轮换、采样开关和双向比较器。
+  design_stage: pre_layout
+  design_artifact: transistor_level_netlist_plus_necessary_digital_control
+  excluded:
+  - layout
+  - schematic_rendering
+  - GDS
+  - DRC
+  - LVS
+  - PEX
+  - post_layout
+  - silicon_measurement
+  - tapeout
+  requirements:
+  - 保留可选 swap-to-reset、两个 unary-coded MSB、bootstrap 采样及 ADC 控制。
+environment:
+  foundry: null
+  node_nm: 65
+  process_variant: 65 nm CMOS; paper does not identify foundry/device flavor.
+  simulator: any_compatible_licensed_local_simulator
+  stage: pre_layout
+  require_legal_local_PDK: true
+  missing_or_different_process: BLOCKED or separate explicitly labeled exploration; never claim same-process reproduction
+interfaces:
+  status: proposed_confirm_with_paper
+  ports:
+  - VDD
+  - VSS
+  - VREF
+  - VIN_P
+  - VIN_N
+  - CLK_SAMPLE
+  - RST
+  - SWAP_EN
+  - ROT_EN
+  - DOUT[11:0]
+  - CONV_DONE
+conditions:
+- id: schematic_comparison
+  description: Same local schematic/PDK, input sequence, sample clock, supply, conversion settings and rotation
+    mode; compare swap enabled/disabled with identical workload. Agent records input amplitude/frequency, reset
+    event and energy boundary. Paper schematic comparison includes overhead.
+  source: Sec. IV-C, p.2988; Sec. V, p.2988; Fig.22
+  label: schematic comparison
+  parameters:
+  - id: supply_V
+    label: 电源
+    status: specified
+    unit: V
+    value: 0.8
+  - id: sample_rate_Hz
+    label: 采样率
+    status: specified
+    unit: Hz
+    value: 40000
+  - id: rotation_enabled
+    label: rotation enabled
+    status: specified
+    value: false
+- id: near_nyquist
+  description: Paper near-Nyquist tone FFT, four combinations of swap and rotation. Exact tone frequency/amplitude
+    not specified in text; agent must report own coherent test conditions and distinguish from original.
+  source: Sec. V, p.2988; Fig.23, p.2987
+  label: 近 Nyquist 输入
+  parameters:
+  - id: supply_V
+    label: 电源
+    status: specified
+    unit: V
+    value: 0.8
+  - id: sample_rate_Hz
+    label: 采样率
+    status: specified
+    unit: Hz
+    value: 40000
+  - id: input_frequency
+    label: 输入频率
+    status: pending
+    note: near Nyquist; exact Hz not stated
+  - id: swap_enabled
+    label: swap enabled
+    status: specified
+    value: true
+  - id: rotation_enabled
+    label: rotation enabled
+    status: specified
+    value: true
+- id: linearity
+  description: Static INL/DNL comparison before/after rotation with swap enabled. Same circuit and stimulus, same
+    mismatch draw, no numerical mismatch distribution claimed.
+  source: Fig.24, p.2987; Sec.V p.2988
+  label: 线性度
+  parameters:
+  - id: supply_V
+    label: 电源
+    status: specified
+    unit: V
+    value: 0.8
+  - id: sample_rate_Hz
+    label: 采样率
+    status: specified
+    unit: Hz
+    value: 40000
+  - id: swap_enabled
+    label: swap enabled
+    status: specified
+    value: true
+metrics:
+- id: dac_energy_saving_schematic
+  condition_id: schematic_comparison
+  unit: '%'
+  definition: 100 × (1−mean E_DAC,swap/mean E_DAC,normal), over equivalent complete conversion+reset windows, not
+    just reference switching.
+  paper_reference:
+    kind: schematic_simulation
+    value: 45
+    source: Sec. IV-C p.2988
+    notes: Measured chip DAC power saved 33% (Fig.22); model and auxiliary branch power affect difference.
+    status: specified
+  acceptance:
+    status: provisional
+    required: false
+    op: '>'
+    value: 0
+  reporting_required: true
+  label: DAC energy saving schematic
+- id: total_energy_saving_schematic
+  condition_id: schematic_comparison
+  unit: '%'
+  definition: Reduction in total per-conversion energy including swap switches and extra logic, versus no swap under
+    same conditions.
+  paper_reference:
+    kind: schematic_simulation
+    value: 39.6
+    source: Sec. IV-C p.2988
+    notes: Paper reports 45% total DAC energy saved and 5.4% extra energy for swap circuitry, yielding reported
+      total energy saving 39.6% in schematic context; do not conflate with silicon total ADC savings.
+    status: specified
+  acceptance:
+    status: provisional
+    required: false
+    op: '>'
+    value: 0
+  reporting_required: true
+  label: total energy saving schematic
+- id: adc_power_saving_silicon
+  condition_id: schematic_comparison
+  unit: '%'
+  definition: Relative total ADC power saving of swap mode, including auxiliary circuitry.
+  paper_reference:
+    kind: silicon_measured
+    value: 18
+    source: Sec.V p.2988 Fig.22
+    notes: Corresponding no-swap/no-rotation silicon power 450 nW; reference only.
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: ADC power saving silicon
+- id: sndr
+  condition_id: near_nyquist
+  unit: dB
+  definition: Signal-to-noise-and-distortion ratio from actual output samples, over Nyquist band.
+  paper_reference:
+    kind: silicon_measured
+    value: 64.2
+    source: Fig.23(d) p.2987; Sec.V p.2988
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: SNDR
+- id: sfdr
+  condition_id: near_nyquist
+  unit: dB
+  definition: Ratio of fundamental amplitude to largest non-fundamental spectral spur.
+  paper_reference:
+    kind: silicon_measured
+    value: 88.2
+    source: Fig.23(d) p.2987; Sec.V p.2989
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: SFDR
+- id: walden_fom
+  condition_id: near_nyquist
+  unit: fJ/conv-step
+  definition: Total ADC power/(2^ENOB × sampling frequency) with ENOB derived from measured SNDR.
+  paper_reference:
+    kind: silicon_measured
+    value: 7.1
+    source: p.2989 Table I; conclusion
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  source_unit: fJ/conversion-step
+  reporting_required: true
+  label: Walden FoM
+- id: inl_bounds
+  condition_id: linearity
+  unit: LSB
+  definition: Signed extrema of integral nonlinearity for swap and rotation enabled.
+  paper_reference:
+    kind: silicon_measured
+    value:
+      lower: -0.6
+      upper: 0.8
+    source: Fig.24 p.2987 (upper right plot); Sec.V p.2988
+    notes: Mismatch/layout dependent; pre-layout no matching guarantee.
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: INL 范围
+- id: dnl_bounds
+  condition_id: linearity
+  unit: LSB
+  definition: Signed extrema of differential nonlinearity same enabled mode.
+  paper_reference:
+    kind: silicon_measured
+    value:
+      lower: -0.6
+      upper: 0.4
+    source: Fig.24 p.2987 (lower right plot)
+    notes: Do not freeze silicon extrema as schematic thresholds.
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: DNL 范围
+deliverables:
+  required_roles:
+  - netlist
+  - testbench
+  - measurement_code
+  - raw_evidence
+  - manifest_json
+  - result_json
+  - replay_instructions
+  - design_report
+  agent_generated:
+  - netlist
+  - testbench
+  - measurement_code
+  - replay_instructions
+  - design_report
+  local_only_by_default: true
+review:
+  acceptance_status: pending
+  release_status: not_published
+  blockers:
+  - Confirm legal 65 nm CMOS PDK/device models, comparator and boost-switch availability.
+  - The paper does not fully disclose transistor sizing, exact tone setup, layout-dependent capacitance/mismatch
+    or all external source boundaries; report these gaps explicitly.
+privacy:
+  local_artifacts_only_by_default: true
+  forbid_default_upload:
+  - PDK
+  - license_info
+  - private_netlist
+  - raw_waveforms
+  - full_logs
+  - full_agent_trajectory
+  public_receipt: whitelist_structured_status_after_user_authorization
+  verification_level: L0/L1 local protocol evidence only; independent verification separate

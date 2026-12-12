@@ -1,0 +1,396 @@
+schema_version: '0.2'
+challenge_id: JSSC-2026-4097
+task_version: 0.2-draft
+display_id: JSSC-4097
+title: A Dual-Band Simultaneous RF Energy Harvesting System With Globally Optimized 3-D MPPT and Efficiency Enhancement
+field: rf
+task_type: analog_frontend_reproduction
+status: draft
+trial_readiness: ready_for_local_trial_after_source_and_environment_check
+difficulty: expert
+source:
+  doi: 10.1109/jssc.2026.3662153
+  year: 2026
+  venue: JSSC
+  original_number: '4097'
+  doi_url: https://doi.org/10.1109/jssc.2026.3662153
+  full_text_url: https://repository.tudelft.nl/file/File_163fcd25-6ca3-4f47-9ec0-76f13c8de588
+  expected_pdf_pages: 13
+  verified_pdf_sha256: 25ebec8e524138079369f28c13fc694476d0187e767b685b1027798702eb3d69
+  full_text_status: verified_download
+  local_material_path: references/paper.pdf
+  bundled: false
+  redistribution: not_verified; do_not_host_or_redistribute
+scope:
+  target_dut: 复现 433 / 900 MHz 双频能量采集前端，包含两路 RF–DC 整流、协作 DC–DC 及 MPPT。
+  design_stage: pre_layout
+  design_artifact: transistor_level_netlist_plus_necessary_digital_control
+  excluded:
+  - layout
+  - schematic_rendering
+  - GDS
+  - DRC
+  - LVS
+  - PEX
+  - post_layout
+  - silicon_measurement
+  - tapeout
+  requirements:
+  - 包含可重构整流级与能源/负载协调控制。离散匹配网络、整流储能电容、电池与 RF 信号源为外部测试夹具。
+environment:
+  foundry: null
+  node_nm: 180
+  process_variant: 180 nm CMOS；未指明 foundry 或 PDK 变体
+  simulator: any_compatible_licensed_local_simulator
+  stage: pre_layout
+  require_legal_local_PDK: true
+  missing_or_different_process: BLOCKED or separate explicitly labeled exploration; never claim same-process reproduction
+interfaces:
+  status: proposed_confirm_with_paper
+  ports:
+  - RF433_P
+  - RF433_N
+  - RF900_P
+  - RF900_N
+  - VREC433_MON
+  - VREC900_MON
+  - IND_L
+  - IND_R
+  - VBAT
+  - VOUT
+  - VSS
+  - ENABLE
+  - VDD_IF_REQUIRED
+  - VREF_IF_REQUIRED
+conditions:
+- id: rf_fixture
+  description: 双频输入与整流端测试边界。
+  source: p.4104, Fig.14–15, Eq.(5)。
+  label: RF fixture
+  parameters:
+  - id: source_frequency_Hz
+    label: source frequency
+    status: specified
+    unit: Hz
+    value:
+    - 433000000
+    - 900000000
+  - id: source_impedance_ohm
+    label: source impedance
+    status: specified
+    unit: ohm
+    value: 50
+  - id: CREC_per_path_pF
+    label: CREC per path
+    status: specified
+    unit: pF
+    value: 100
+  - id: match_network
+    label: match network
+    status: specified
+    value: 离散外部元件与差分转换；其模型/损耗必须单独记录
+  - id: S11_measurement_stage_count
+    label: S11 measurement stage count
+    status: specified
+    value: 2
+  - id: input_power_for_PCE
+    label: input power for PCE
+    status: specified
+    value: 可用输入功率扣除反射损失；不得混用信号发生器输出功率
+- id: psm
+  description: 两路强度均满足独立 MPPT 的并行状态；确认控制波形。
+  source: p.4105, Fig.16；输入两路对应顺序按原图或按 p.4105 描述。
+  label: psm
+  parameters:
+  - id: input_power_pair_dBm
+    label: input power pair
+    status: specified
+    unit: dBm
+    value:
+    - -14.5
+    - -14
+  - id: rectifier_stage_pair
+    label: rectifier stage pair
+    status: specified
+    value:
+    - 2
+    - 2
+  - id: nominal_VREC_V
+    label: nominal VREC
+    status: specified
+    unit: V
+    value: 1.0
+  - id: external_enable
+    label: external enable
+    status: specified
+    value: 论文用外部 enable 保证充电后再选择模式
+- id: dcm_cooperative
+  description: 两路强度不对称的协作状态。
+  source: p.4105, Fig.17。
+  label: dcm cooperative
+  parameters:
+  - id: input_power_pair_dBm
+    label: input power pair
+    status: specified
+    unit: dBm
+    value:
+    - -18
+    - -13
+  - id: weak_source_voltage_approx_V
+    label: weak source voltage approx
+    status: specified
+    unit: V
+    value: 0.35
+- id: scm
+  description: 两路低输入功率的串接协作状态。
+  source: p.4105, Fig.18。
+  label: scm
+  parameters:
+  - id: input_power_pair_dBm
+    label: input power pair
+    status: specified
+    unit: dBm
+    value:
+    - -17
+    - -18
+  - id: rectifier_stage_pair
+    label: rectifier stage pair
+    status: specified
+    value:
+    - 1
+    - 1
+  - id: source_voltage_pair_V
+    label: source voltage pair
+    status: specified
+    unit: V
+    value:
+    - 0.7
+    - 0.35
+- id: system_pce
+  description: 端到端 RF-only 双源功率组合扫描；固定负载。
+  source: pp.4104–4107, Figs.14–15,22, Table I。
+  label: system PCE
+  parameters:
+  - id: load_resistance_ohm
+    label: load resistance
+    status: specified
+    unit: ohm
+    value: 30000
+  - id: frequency_Hz
+    label: 频率
+    status: specified
+    unit: Hz
+    value:
+    - 433000000
+    - 900000000
+  - id: output_voltage_nominal_V
+    label: output voltage nominal
+    status: specified
+    unit: V
+    value: 1.5
+  - id: battery_assistance
+    label: battery assistance
+    status: specified
+    value: disabled for RF-only sensitivity and recommended comparison; auxiliary/external power accounting explicitly
+      logged
+  - id: RF_source_power
+    label: RF source power
+    status: specified
+    value: sweep each independently; Fig.22 axis points cannot automatically guarantee matched operating points
+- id: sensitivity
+  description: 论文 RF-only 灵敏度定义；不含电池支援。
+  source: pp.4106–4107, Table I 及比较段落。
+  label: sensitivity
+  parameters:
+  - id: output_voltage_V
+    label: output voltage
+    status: specified
+    unit: V
+    value: 1.0
+  - id: battery_assistance
+    label: battery assistance
+    status: specified
+    value: false
+  - id: frequency_Hz
+    label: 频率
+    status: specified
+    unit: Hz
+    value:
+    - 433000000
+    - 900000000
+  notes:
+  - label: note
+    text: Table I 未给出该灵敏度点各频段具体功率与负载，验收前必须冻结
+    status: specified
+metrics:
+- id: psm_rectifier_level
+  condition_id: psm
+  unit: V
+  definition: 两路并行模式稳态整流端电压，分别测量并记录稳态窗口。
+  paper_reference:
+    kind: silicon_measured
+    value: 1.0
+    source: p.4105, Fig.16
+    notes: 两路在各自两级整流配置下。
+    status: specified
+  acceptance_recommendation:
+    status: review_required
+    required: false
+    rationale: 此参考对应论文报告的特定仿真、理论模型或芯片测量条件，未经同工艺前仿及统一边界验证，不设自动通过阈值。
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: psm rectifier level
+- id: cooperative_weak_rectifier_level
+  condition_id: dcm_cooperative
+  unit: V
+  definition: 记录非对称输入条件下弱源稳态整流端电压。
+  paper_reference:
+    kind: silicon_measured
+    value: 0.35
+    source: p.4105, Fig.17
+    notes: 论文为近似值；不是固定容差。
+    status: specified
+  acceptance_recommendation:
+    status: review_required
+    required: false
+    rationale: 此参考对应论文报告的特定仿真、理论模型或芯片测量条件，未经同工艺前仿及统一边界验证，不设自动通过阈值。
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: cooperative weak rectifier level
+- id: scm_rectifier_levels
+  condition_id: scm
+  unit: V
+  definition: 记录两个串接协作状态下的节点电压；明确相对共同参考端而非误认每一级压降。
+  paper_reference:
+    kind: silicon_measured
+    value:
+    - 0.7
+    - 0.35
+    source: p.4105, Fig.18
+    notes: 两级间增量均约0.35 V，按原图参考节点。
+    status: specified
+  acceptance_recommendation:
+    status: review_required
+    required: false
+    rationale: 此参考对应论文报告的特定仿真、理论模型或芯片测量条件，未经同工艺前仿及统一边界验证，不设自动通过阈值。
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: scm rectifier levels
+- id: peak_e2e_pce
+  condition_id: system_pce
+  unit: '%'
+  definition: 负载端稳态平均功率除以双 RF 输入实际送入系统的功率之和；分别记录外部辅助电源或电池净功率。
+  paper_reference:
+    kind: silicon_measured
+    value: 71
+    source: p.4106, Fig.22, Table I
+    notes: 30 kΩ 条件下双频输入组合峰值；离散匹配、封装及供电边界对比需校准。
+    status: specified
+  acceptance_recommendation:
+    status: review_required
+    required: false
+    rationale: 此参考对应论文报告的特定仿真、理论模型或芯片测量条件，未经同工艺前仿及统一边界验证，不设自动通过阈值。
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: peak e2e PCE
+- id: high_pce_range_433
+  condition_id: system_pce
+  unit: dB
+  definition: 保持 PCE 高于论文比较阈值20%时第一频率路径的输入功率跨度；另一频率及负载条件按 Fig.22 明确记录。
+  paper_reference:
+    kind: silicon_measured
+    value: 15.5
+    source: p.4106, Table I, footnote a; Fig.22
+    notes: 论文表中写 430 MHz，正文写 433 MHz；按正文实验频率。
+    status: specified
+  acceptance_recommendation:
+    status: review_required
+    required: false
+    rationale: 此参考对应论文报告的特定仿真、理论模型或芯片测量条件，未经同工艺前仿及统一边界验证，不设自动通过阈值。
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: high PCE range 433
+- id: high_pce_range_900
+  condition_id: system_pce
+  unit: dB
+  definition: 同上，记录900 MHz路径的输入功率跨度。
+  paper_reference:
+    kind: silicon_measured
+    value: 20.5
+    source: p.4106, Table I, footnote a; Fig.22
+    notes: 不可把 dB 跨度写作绝对 dBm。
+    status: specified
+  acceptance_recommendation:
+    status: review_required
+    required: false
+    rationale: 此参考对应论文报告的特定仿真、理论模型或芯片测量条件，未经同工艺前仿及统一边界验证，不设自动通过阈值。
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: high PCE range 900
+- id: rf_only_sensitivity_1v
+  condition_id: sensitivity
+  unit: dBm
+  definition: 在无电池补能且明确 RF 端功率定义、负载、稳态判据时，使输出达到1 V的最小RF输入功率。
+  paper_reference:
+    kind: silicon_measured
+    value: -24.1
+    source: pp.4106–4107, Table I
+    notes: 表格按 RF-only，VOUT=1 V；未明确另一频率功率及负载时不得自动计算通过。
+    status: specified
+  acceptance_recommendation:
+    status: review_required
+    required: false
+    rationale: 此参考对应论文报告的特定仿真、理论模型或芯片测量条件，未经同工艺前仿及统一边界验证，不设自动通过阈值。
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: RF only sensitivity 1v
+deliverables:
+  required_roles:
+  - netlist
+  - testbench
+  - measurement_code
+  - raw_evidence
+  - manifest_json
+  - result_json
+  - replay_instructions
+  - design_report
+  agent_generated:
+  - netlist
+  - testbench
+  - measurement_code
+  - replay_instructions
+  - design_report
+  local_only_by_default: true
+review:
+  acceptance_status: pending
+  release_status: not_published
+  blockers:
+  - 原始 PDK/晶圆厂以及深阱或体端偏置可用性未确认；必须验证器件模型与额定电压。
+  - 论文含 50Ω balun 与离散匹配网络，具体元件损耗、封装寄生、参考源供电及电感条件需冻结；前仿无法直接等同系统测量。
+  - 灵敏度点未完整公开各频率输入与负载边界；峰值效率图需用一致的源功率、辅助电源及负载边界重放。
+  - 双频瞬态与低频电源转换并存，仿真成本高，允许维护者先冻结可复现子任务；不得将子任务当整篇通过。
+privacy:
+  local_artifacts_only_by_default: true
+  forbid_default_upload:
+  - PDK
+  - license_info
+  - private_netlist
+  - raw_waveforms
+  - full_logs
+  - full_agent_trajectory
+  public_receipt: whitelist_structured_status_after_user_authorization
+  verification_level: L0/L1 local protocol evidence only; independent verification separate

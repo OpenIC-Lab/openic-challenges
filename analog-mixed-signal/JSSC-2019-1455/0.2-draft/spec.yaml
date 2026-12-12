@@ -1,0 +1,297 @@
+schema_version: '0.2'
+challenge_id: JSSC-2019-1455
+task_version: 0.2-draft
+display_id: JSSC-1455
+title: A Dynamic Power Reduction Technique for Incremental ΔΣ Modulators
+field: analog_mixed_signal
+task_type: analog_frontend_reproduction
+status: draft
+trial_readiness: ready_for_local_trial_after_source_and_environment_check
+difficulty: advanced
+source:
+  doi: 10.1109/jssc.2019.2892602
+  year: 2019
+  venue: JSSC
+  original_number: '1455'
+  doi_url: https://doi.org/10.1109/jssc.2019.2892602
+  full_text_url: https://oparu.uni-ulm.de/xmlui/bitstream/123456789/37003/1/JSSC8629003.pdf
+  expected_pdf_pages: 13
+  verified_pdf_sha256: a1ae737e6205b1d2a6a601112e0a7c1a3338cf532b8ba48f04866808463346f9
+  full_text_status: verified_download
+  local_material_path: references/paper.pdf
+  bundled: false
+  redistribution: not_verified; do_not_host_or_redistribute
+scope:
+  target_dut: 复现三阶离散时间开关电容增量式 ΔΣ 调制器，包含四分片首级积分器及数字重构。
+  design_stage: pre_layout
+  design_artifact: transistor_level_netlist_plus_necessary_digital_control
+  excluded:
+  - layout
+  - schematic_rendering
+  - GDS
+  - DRC
+  - LVS
+  - PEX
+  - post_layout
+  - silicon_measurement
+  - tapeout
+  requirements:
+  - 单比特量化、独立分片控制和三阶级联积分器数字重构；全分片及部分分片工况对照。
+environment:
+  foundry: null
+  node_nm: 180
+  process_variant: 180 nm CMOS; 3 V supply; foundry unspecified.
+  simulator: any_compatible_licensed_local_simulator
+  stage: pre_layout
+  require_legal_local_PDK: true
+  missing_or_different_process: BLOCKED or separate explicitly labeled exploration; never claim same-process reproduction
+interfaces:
+  status: proposed_confirm_with_paper
+  ports:
+  - VDD
+  - VSS
+  - VIN_P
+  - VIN_N
+  - VREF_P
+  - VREF_N
+  - CLK
+  - RESET
+  - SLICE_EN[3:0]
+  - BITSTREAM
+  - NYQUIST_DATA_READY
+conditions:
+- id: paired_slicing
+  description: Compare all slices enabled with paper slicing configuration k0..3=(40,30,10,70); k_j are slicing
+    parameters as defined in paper and should not be reinterpreted as independent absolute disable cycles without
+    reviewing Sec.IV. Apply same clock, reset, input, reconstruction and power accounting.
+  source: Author manuscript pp.9–11, Sec.IV-C, V Fig.15; Fig.10 and (14),(16)
+  label: paired slicing
+  parameters:
+  - id: supply_V
+    label: 电源
+    status: specified
+    unit: V
+    value: 3
+  - id: nyquist_rate_Hz
+    label: nyquist rate
+    status: specified
+    unit: Hz
+    value: 200000
+  - id: modulator_clock_Hz
+    label: modulator clock
+    status: specified
+    unit: Hz
+    value: 30000000
+  - id: oversampling_ratio
+    label: oversampling ratio
+    status: specified
+    value: 150
+  - id: input_frequency_Hz
+    label: 输入频率
+    status: specified
+    unit: Hz
+    value: 13000
+  - id: input_level_dBFS
+    label: 输入幅度
+    status: specified
+    unit: dBFS
+    value: -4
+  - id: slicing_parameters
+    label: slicing parameters
+    status: specified
+    value:
+    - 40
+    - 30
+    - 10
+    - 70
+  - id: fft_samples
+    label: FFT samples
+    status: specified
+    value: 14000
+  - id: averaged_measurements
+    label: averaged measurements
+    status: specified
+    value: 50
+- id: amplitude_sweep
+  description: 13 kHz input amplitude sweep, same slicing configuration, inband analysis up to Nyquist.
+  source: Author manuscript pp.11–12 Fig.16
+  label: 幅度扫描
+  parameters:
+  - id: supply_V
+    label: 电源
+    status: specified
+    unit: V
+    value: 3
+  - id: nyquist_rate_Hz
+    label: nyquist rate
+    status: specified
+    unit: Hz
+    value: 200000
+  - id: input_frequency_Hz
+    label: 输入频率
+    status: specified
+    unit: Hz
+    value: 13000
+  - id: slicing_parameters
+    label: slicing parameters
+    status: specified
+    value:
+    - 40
+    - 30
+    - 10
+    - 70
+metrics:
+- id: power_no_slicing
+  condition_id: paired_slicing
+  unit: mW
+  definition: Average modulator supply power, all four slices enabled; external FPGA separate.
+  paper_reference:
+    kind: silicon_measured
+    value: 1.65
+    source: Author manuscript p.11 Fig.15(a), Sec.V
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: power no slicing
+- id: power_slicing
+  condition_id: paired_slicing
+  unit: mW
+  definition: Average modulator supply power with enabled dynamic slicing; same conditions.
+  paper_reference:
+    kind: silicon_measured
+    value: 1.098
+    source: Author manuscript p.11 Fig.15(b)/Sec.V, p.12 Table III
+    notes: Figure rounds to 1.1 mW.
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: power slicing
+- id: relative_power_reduction
+  condition_id: paired_slicing
+  unit: '%'
+  definition: 100×(1−P_slice/P_no_slice) for same conversion and boundaries; reference value schematic model rather
+    than measured only.
+  paper_reference:
+    kind: simulation_unspecified
+    value: 33
+    source: Author manuscript p.10 Sec.IV-D before Sec.V; Fig.13
+    notes: Paper predicts entire modulator saving 33%; measured 1.65→1.098 mW, ~33.45%.
+    status: specified
+  acceptance:
+    status: provisional
+    required: false
+    op: '>'
+    value: 0
+  reporting_required: true
+  label: relative power reduction
+- id: sndr_no_slicing
+  condition_id: paired_slicing
+  unit: dB
+  definition: SNDR in all-slices baseline over the Nyquist band after CoI3 reconstruction.
+  paper_reference:
+    kind: silicon_measured
+    value: 87.4
+    source: Author manuscript p.11 Fig.15(a)
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: SNDR no slicing
+- id: sndr_slicing
+  condition_id: paired_slicing
+  unit: dB
+  definition: SNDR in dynamically sliced mode after reconstruction.
+  paper_reference:
+    kind: silicon_measured
+    value: 86.6
+    source: Author manuscript p.11 Fig.15(b); p.12 Table III
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: SNDR slicing
+- id: sndr_drop
+  condition_id: paired_slicing
+  unit: dB
+  definition: Baseline SNDR minus sliced SNDR on same stimulus and sample-processing path.
+  paper_reference:
+    kind: silicon_measured
+    value: 0.8
+    source: Author manuscript p.11 Fig.15 and Sec.V
+    notes: Reference target tradeoff, not mandatory pre-layout threshold.
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: SNDR drop
+- id: snr_pair
+  condition_id: paired_slicing
+  unit: dB
+  definition: SNR of all-slices baseline and dynamic slicing, respectively.
+  paper_reference:
+    kind: silicon_measured
+    value:
+      baseline: 88.0
+      sliced: 87.3
+    source: Author manuscript p.11 Fig.15(a),(b)
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: SNR pair
+- id: dr
+  condition_id: amplitude_sweep
+  unit: dB
+  definition: Dynamic range inferred from 13 kHz amplitude sweep using documented paper method.
+  paper_reference:
+    kind: silicon_measured
+    value: 91.5
+    source: Author manuscript p.11–12 Sec.V Fig.16
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: dr
+deliverables:
+  required_roles:
+  - netlist
+  - testbench
+  - measurement_code
+  - raw_evidence
+  - manifest_json
+  - result_json
+  - replay_instructions
+  - design_report
+  agent_generated:
+  - netlist
+  - testbench
+  - measurement_code
+  - replay_instructions
+  - design_report
+  local_only_by_default: true
+review:
+  acceptance_status: pending
+  release_status: not_published
+  blockers:
+  - Verify process/valid PDK and external control/reconstruction details.
+  - Actual switch/OTA sizing, parasitic loading, input signal and noise/mismatch models not fully disclosed.
+privacy:
+  local_artifacts_only_by_default: true
+  forbid_default_upload:
+  - PDK
+  - license_info
+  - private_netlist
+  - raw_waveforms
+  - full_logs
+  - full_agent_trajectory
+  public_receipt: whitelist_structured_status_after_user_authorization
+  verification_level: L0/L1 local protocol evidence only; independent verification separate

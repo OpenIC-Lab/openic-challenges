@@ -1,0 +1,364 @@
+schema_version: '0.2'
+challenge_id: ISSCC-2025-4.6
+task_version: 0.2-draft
+display_id: ISSCC-4.6
+title: A 0.8V, 31ppm/°C, −40dB DC-to-GHz Power-Supply-Rejection Standard-Vth Core-MOS-Only Voltage Reference with
+  a 294µm² Area
+field: analog_mixed_signal
+task_type: analog_frontend_reproduction
+status: draft
+trial_readiness: scope_review_required
+track: advanced_process
+difficulty: expert
+source:
+  doi: 10.1109/isscc49661.2025.10904560
+  year: 2025
+  venue: ISSCC
+  original_number: '4.6'
+  doi_url: https://doi.org/10.1109/isscc49661.2025.10904560
+  full_text_url: null
+  expected_pdf_pages: 3
+  verified_pdf_sha256: e2f6900b07a1deaa6a5c61c7d78a5f177f0978416b62af9bd8ffe23a1b3050cb
+  full_text_status: verified_user_supplied
+  local_material_path: references/paper.pdf
+  bundled: false
+  redistribution: publisher_license_restricted; do_not_host_or_redistribute
+  authors:
+  - Bei-Shing Lien
+  - Szu-Lin Liu
+  - Wei-Lin Lai
+  - Yi-Chen Lu
+  - Yung-Chow Peng
+  - Kenny Cheng-Hsiang Hsieh
+scope:
+  target_dut: 复现标准阈值 MOS 电压基准，包含恒跨导、PTAT/CTAT、内部稳压及启动复位电路。
+  design_stage: pre_layout
+  design_artifact: transistor_level_netlist_plus_necessary_digital_control
+  excluded:
+  - layout
+  - schematic_rendering
+  - GDS
+  - DRC
+  - LVS
+  - PEX
+  - post_layout
+  - silicon_measurement
+  - tapeout
+  requirements:
+  - 原设计基于 3 nm FinFET 单元器件，先进工艺单独审核。
+environment:
+  foundry: TSMC
+  node_nm: 3
+  process_variant: 台积电3nm FinFET CMOS，标准Vth核心器件
+  simulator: any_compatible_licensed_local_simulator
+  stage: pre_layout
+  require_legal_local_PDK: true
+  missing_or_different_process: BLOCKED or separate explicitly labeled exploration; never claim same-process reproduction
+interfaces:
+  status: proposed_confirm_with_paper
+  ports:
+  - vdd
+  - vss
+  - vref
+  - reset
+conditions:
+- id: nominal
+  description: 典型0.8 V电源下工作点
+  source: p.86, Fig.4.6.2
+  label: 标称工作点
+  parameters:
+  - id: supply_V
+    label: 电源
+    status: specified
+    unit: V
+    value: 0.8
+  - id: temperature_C
+    label: 温度
+    status: pending
+    unit: °C
+  - id: load
+    label: 负载
+    status: pending
+- id: temperature
+  description: 温度扫描、固定修调设置及样本统计
+  source: p.86, Fig.4.6.4
+  label: 温度扫描
+  parameters:
+  - id: temperature_C
+    label: 温度
+    status: specified
+    unit: °C
+    value:
+    - -40
+    - 125
+  - id: supply_V
+    label: 电源
+    status: specified
+    unit: V
+    value: 0.8
+  - id: sample_count_reference
+    label: 样本数
+    status: specified
+    value: 48
+  - id: trim
+    label: trim
+    status: specified
+    value: untrimmed and TC-trimmed separately
+- id: line
+  description: DC电源扫描
+  source: p.86, Fig.4.6.5
+  label: 电源扫描
+  parameters:
+  - id: supply_V
+    label: 电源
+    status: specified
+    unit: V
+    value:
+    - 0.75
+    - 0.85
+  - id: temperature_C
+    label: 温度
+    status: pending
+    unit: °C
+- id: psr
+  description: 小信号供电抑制
+  source: p.86, Fig.4.6.5
+  label: 电源抑制
+  parameters:
+  - id: frequency_Hz
+    label: 频率
+    status: specified
+    unit: Hz
+    value:
+    - 10000
+    - 1000000000
+  - id: supply_V
+    label: 电源
+    status: specified
+    unit: V
+    value: 0.8
+  - id: load
+    label: 负载
+    status: pending
+  notes:
+  - label: fixture
+    text: disclose parasitic loading and injection model
+    status: specified
+- id: ldo_loop
+  description: 内部5T-LDO环路增益、带宽和PM
+  source: p.86, Fig.4.6.3
+  label: LDO 环路
+  parameters:
+  - id: branch_bias_uA
+    label: branch bias
+    status: specified
+    unit: uA
+    value: 2.5
+  - id: supply_V
+    label: 电源
+    status: specified
+    unit: V
+    value: 0.8
+  - id: load
+    label: 负载
+    status: pending
+metrics:
+- id: vref_mean
+  condition_id: temperature
+  unit: mV
+  definition: 论文测得参考输出平均值；注明样品和温度口径
+  paper_reference:
+    kind: silicon_measured
+    value: 582
+    source: Fig.4.6.4, p.86
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: 参考电压均值
+- id: iq
+  condition_id: nominal
+  unit: uA
+  definition: 完整参考电路运行电流
+  paper_reference:
+    kind: silicon_measured
+    value: 15
+    source: p.86
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: 静态电流 (IQ)
+- id: tc_median
+  condition_id: temperature
+  unit: ppm/degC
+  definition: 48颗样品TC中位数，不与单次仿真混同
+  paper_reference:
+    kind: silicon_measured
+    value: 31
+    source: Fig.4.6.4, p.86
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: TC 中位数
+- id: untrimmed_peak_inaccuracy
+  condition_id: temperature
+  unit: '%'
+  definition: 原文48颗未修调峰值误差
+  paper_reference:
+    kind: silicon_measured
+    value: 2.1
+    source: Fig.4.6.4, p.86
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: untrimmed peak inaccuracy
+- id: trimmed_inaccuracy
+  condition_id: temperature
+  unit: '%'
+  definition: TC修调后的参考输出误差
+  paper_reference:
+    kind: silicon_measured
+    value: 1
+    source: Fig.4.6.4, p.86
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: trimmed inaccuracy
+- id: line_regulation
+  condition_id: line
+  unit: '%/V'
+  definition: 电源线性灵敏度
+  paper_reference:
+    kind: silicon_measured
+    value: 0.04
+    source: Fig.4.6.5, p.86
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: 线性调整率
+- id: psr_low_band
+  condition_id: psr
+  unit: dB
+  definition: 按20log10输出纹波/输入纹波报告频带最差PSR
+  paper_reference:
+    kind: silicon_measured
+    value:
+      op: <
+      value: -50
+      frequency_Hz:
+      - 10000
+      - 100000000
+    source: Fig.4.6.5, p.86
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: 低频 PSR
+- id: psr_high_band
+  condition_id: psr
+  unit: dB
+  definition: 按20log10输出纹波/输入纹波报告频带最差PSR
+  paper_reference:
+    kind: silicon_measured
+    value:
+      op: <
+      value: -40
+      frequency_Hz:
+      - 100000000
+      - 1000000000
+    source: Fig.4.6.5, p.86
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: 高频 PSR
+- id: ldo_gain
+  condition_id: ldo_loop
+  unit: dB
+  definition: 内部LDO环路增益；论文图示结果
+  paper_reference:
+    kind: author_simulation
+    value: 30
+    source: Fig.4.6.3, p.86
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: LDO 增益
+- id: ldo_bandwidth
+  condition_id: ldo_loop
+  unit: MHz
+  definition: 内部LDO带宽；须按原文频响定义
+  paper_reference:
+    kind: author_simulation
+    value: 270
+    source: Fig.4.6.3, p.86
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: LDO 带宽
+- id: ldo_phase_margin
+  condition_id: ldo_loop
+  unit: deg
+  definition: 内部LDO相位裕度
+  paper_reference:
+    kind: author_simulation
+    value: 70
+    source: Fig.4.6.3, p.86
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: LDO 相位裕度
+deliverables:
+  required_roles:
+  - netlist
+  - testbench
+  - measurement_code
+  - raw_evidence
+  - manifest_json
+  - result_json
+  - replay_instructions
+  - design_report
+  agent_generated:
+  - netlist
+  - testbench
+  - measurement_code
+  - replay_instructions
+  - design_report
+  local_only_by_default: true
+review:
+  acceptance_status: pending
+  release_status: not_published
+  blockers:
+  - 用户明确要求收录，但不属于原先28–180nm首批平面工艺范围。
+  - 原工艺PDK需合法授权；无对应3nm FinFET模型时标记blocked，其他工艺结果只能作为单列迁移实验。
+  - GHz PSR、面积及样本统计不可由纯前仿保证；尚未具备相同工艺/测量条件时不得宣布复现通过。
+privacy:
+  local_artifacts_only_by_default: true
+  forbid_default_upload:
+  - PDK
+  - license_info
+  - private_netlist
+  - raw_waveforms
+  - full_logs
+  - full_agent_trajectory
+  public_receipt: whitelist_structured_status_after_user_authorization
+  verification_level: L0/L1 local protocol evidence only; independent verification separate

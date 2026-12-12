@@ -1,0 +1,402 @@
+schema_version: '0.2'
+challenge_id: JSSC-2017-1443
+task_version: 0.2-draft
+display_id: JSSC-1443
+title: A Subthreshold Voltage Reference With Scalable Output Voltage for Low-Power IoT Systems
+field: analog_mixed_signal
+task_type: analog_frontend_reproduction
+status: draft
+trial_readiness: ready_for_local_trial_after_source_and_environment_check
+difficulty: basic
+source:
+  doi: 10.1109/jssc.2017.2654326
+  year: 2017
+  venue: JSSC
+  original_number: '1443'
+  doi_url: https://doi.org/10.1109/JSSC.2017.2654326
+  full_text_url: https://blaauw.engin.umich.edu/wp-content/uploads/sites/342/2017/11/LeeA-Subthreshold-voltage-reference.pdf
+  expected_pdf_pages: 7
+  verified_pdf_sha256: 0d4264cf3704b7a2b4cde9e3f15871b8c9d7d12a415f60905ab7271c8eed86a4
+  full_text_status: verified_download
+  local_material_path: references/paper.pdf
+  bundled: false
+  redistribution: not_verified; do_not_host_or_redistribute
+scope:
+  target_dut: 复现四级堆叠 PMOS 亚阈值电压基准，包含修调支路与冷启动行为。
+  design_stage: pre_layout
+  design_artifact: transistor_level_netlist_plus_necessary_digital_control
+  excluded:
+  - layout
+  - schematic_rendering
+  - GDS
+  - DRC
+  - LVS
+  - PEX
+  - post_layout
+  - silicon_measurement
+  - tapeout
+  requirements:
+  - 保留本征阱/衬底结效应与高阈值 PMOS、native NMOS。不是 BJT 带隙；只复现四级原型。
+environment:
+  foundry: null
+  node_nm: 180
+  process_variant: standard 0.18 µm CMOS; high-Vth PMOS and native (zero-Vth) NMOS devices
+  simulator: any_compatible_licensed_local_simulator
+  stage: pre_layout
+  require_legal_local_PDK: true
+  missing_or_different_process: BLOCKED or separate explicitly labeled exploration; never claim same-process reproduction
+interfaces:
+  status: proposed_confirm_with_paper
+  ports:
+  - vdd
+  - vss
+  - vref
+  - trim_code（拟议逻辑接口，位数和编码须以原文 Fig.1 与本地实现记录为准）
+conditions:
+- id: nominal
+  description: 室温稳态基准与功耗
+  source: pp.1447–1448, Fig.9–13, Table I
+  label: 标称工作点
+  parameters:
+  - id: supply_V
+    label: 电源
+    status: specified
+    unit: V
+    value: 1.4
+  - id: temperature
+    label: 温度
+    status: specified
+    value: room temperature
+  - id: measurement_population
+    label: measurement population
+    status: specified
+    value: 60 samples, 3 wafers
+  - id: bias_trim
+    label: bias trim
+    status: specified
+    value: 分别报告未修调与单点修调条件；同一检查中固定修调码
+  - id: load
+    label: 负载
+    status: pending
+    note: 参考输出高阻测量；具体探头负载未披露，平台待冻结
+- id: temperature
+  description: 0–100°C 温漂，未修调/室温单次修调分开报告
+  source: p.1447, Fig.9–10；Table I
+  label: 温度扫描
+  parameters:
+  - id: temperature_C
+    label: 温度
+    status: specified
+    unit: °C
+    value:
+    - 0
+    - 100
+  - id: supply_V
+    label: 电源
+    status: specified
+    unit: V
+    value: 1.4
+  - id: trim
+    label: trim
+    status: specified
+    value: 单次室温修调后固定码；修调到未修调样本平均输出
+  notes:
+  - label: supply note
+    text: 1.4 V 为室温功耗报道条件，温漂曲线供电条件未逐图重述；作为前仿拟议统一值而非确认实测值
+    status: specified
+- id: line
+  description: 室温电源扫描
+  source: p.1447, Fig.12(a)
+  label: 电源扫描
+  parameters:
+  - id: supply_V
+    label: 电源
+    status: specified
+    unit: V
+    value:
+    - 1.4
+    - 3.6
+  - id: temperature
+    label: 温度
+    status: specified
+    value: room temperature
+- id: psr
+  description: 室温电源小信号抑制
+  source: pp.1447–1448, Fig.12(b), Table I
+  label: 电源抑制
+  parameters:
+  - id: frequency_Hz
+    label: 频率
+    status: specified
+    unit: Hz
+    value:
+    - 10
+    - 10000
+  - id: frequency_reference_Hz
+    label: frequency reference
+    status: specified
+    unit: Hz
+    value: 100
+  - id: temperature
+    label: 温度
+    status: specified
+    value: room temperature
+  - id: supply_V
+    label: 电源
+    status: pending
+    unit: V
+- id: noise
+  description: 低频积分噪声
+  source: pp.1447–1448, Fig.15; Table I
+  label: 噪声
+  parameters:
+  - id: frequency_Hz
+    label: 频率
+    status: specified
+    unit: Hz
+    value:
+    - 0.1
+    - 10
+  - id: decoupling_pF
+    label: decoupling
+    status: specified
+    unit: pF
+    value: 1.8
+  - id: supply_V
+    label: 电源
+    status: pending
+    unit: V
+- id: startup
+  description: 冷启动，包含论文的片上去耦容量
+  source: p.1447, Fig.11; 本地PDF p.5
+  label: 启动
+  parameters:
+  - id: decoupling_pF
+    label: decoupling
+    status: specified
+    unit: pF
+    value: 1.8
+  - id: supply_V
+    label: 电源
+    status: pending
+    unit: V
+  - id: reference_tolerance_percent
+    label: reference tolerance
+    status: specified
+    unit: '%'
+    value: 1
+  - id: supply_ramp
+    label: supply ramp
+    status: specified
+    value: 未被正文量化
+- id: simulation_curve
+  description: 原作者对所选器件电流与结泄漏影响的仿真
+  source: pp.1445–1447, Fig.5–7
+  label: simulation curve
+  parameters:
+  - id: temperature_C
+    label: 温度
+    status: specified
+    unit: °C
+    value:
+    - 0
+    - 100
+  - id: diode_leakage
+    label: diode leakage
+    status: specified
+    value: 须提供模型/参数来源
+  notes:
+  - label: simulation kind
+    text: 作者 simulation，未明确归类为纯前仿或含版图参数
+    status: pending
+metrics:
+- id: vref
+  condition_id: nominal
+  unit: V
+  definition: 稳态有效参考电压，不含理想固定参考源。
+  paper_reference:
+    kind: silicon_measured
+    source: p.1448 Table I
+    notes: 60 个样本的平均 VREF 为 1.25 V。
+    value: 1.25
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: 参考电压
+- id: power
+  condition_id: nominal
+  unit: pW
+  definition: 稳态 DUT 输入功耗，包含全部被测参考及修调支路，不得扣除泄漏。
+  paper_reference:
+    kind: silicon_measured
+    source: p.1447–1448 Fig.13
+    notes: 1.4 V、室温 60 样本平均 35.0 pW，标准差 2.1 pW。
+    value: 35
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: 功耗
+- id: tc_untrimmed
+  condition_id: temperature
+  unit: ppm/degC
+  definition: 峰峰输出变化 / 温度跨度 / 参考值 × 1e6；明确归一化参考值。
+  paper_reference:
+    kind: silicon_measured
+    source: p.1447 §IV Fig.9, p.1448 Table I
+    notes: 未修调平均 22.5 ppm/°C。
+    value: 22.5
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  source_unit: ppm/°C
+  reporting_required: true
+  label: 未修调 TC
+- id: tc_one_trim
+  condition_id: temperature
+  unit: ppm/degC
+  definition: 同一固定室温修调码下对整个温度范围计算 TC。
+  paper_reference:
+    kind: silicon_measured
+    source: p.1447 §IV Fig.10
+    notes: 单点修调平均 30.9 ppm/°C，不得与未修调的 TC 混用。
+    value: 30.9
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  source_unit: ppm/°C
+  reporting_required: true
+  label: 一次修调 TC
+- id: tc_author_simulation
+  condition_id: simulation_curve
+  unit: ppm/degC
+  definition: 在泄漏模型有效、条件报告完整时同原文温区计算 TC。
+  paper_reference:
+    kind: simulation_unspecified
+    source: p.1447 §III Fig.5–7
+    notes: 作者的仿真 TC 18.7；不是确认的纯前仿验收门槛。
+    value: 18.7
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  source_unit: ppm/°C
+  reporting_required: true
+  label: tc author simulation
+- id: line_sensitivity
+  condition_id: line
+  unit: '%/V'
+  definition: 在完整电源扫描区间报告相对输出变化的百分比每伏；记录拟合/峰峰定义。
+  paper_reference:
+    kind: silicon_measured
+    source: p.1447 Fig.12(a), Table I
+    notes: 1.4—3.6 V 室温。
+    value: 0.31
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: 电源灵敏度
+- id: psr_100hz
+  condition_id: psr
+  unit: dB
+  definition: 20log10(|vref_ac/vdd_ac|) 于 100 Hz；越负代表抑制越好。
+  paper_reference:
+    kind: silicon_measured
+    source: p.1448 Table I; Fig.12(b)
+    notes: 表中 100 Hz 时 -41 dB。
+    value: -41
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: PSR 100hz
+- id: noise_integrated
+  condition_id: noise
+  unit: uV_rms
+  definition: 积分电压噪声谱密度，开平方后换算为 μV。
+  paper_reference:
+    kind: silicon_measured
+    source: p.1448 §IV Fig.15
+    notes: 0.1–10 Hz。
+    value: 24.4
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  source_unit: µV RMS
+  reporting_required: true
+  label: noise integrated
+- id: startup_1pct
+  condition_id: startup
+  unit: ms
+  definition: 从明确记录的电源开启时刻到进入并保持 1% 稳态带宽。
+  paper_reference:
+    kind: silicon_measured
+    source: p.1447 Fig.11
+    notes: 1% settling 92.2 ms；未公开供电边沿/测量负载。
+    value: 92.2
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: startup 1pct
+- id: three_sigma_trim_inaccuracy
+  condition_id: temperature
+  unit: '%'
+  definition: 统计全部样本/温度组合的单点修调后参考电压离差（报告定义与分母），不得用单样本 TC 替代。
+  paper_reference:
+    kind: silicon_measured
+    source: p.1447 Fig.10; Table I
+    notes: 正文采用半宽 ±0.99%，表中宽度约 2.0%。
+    value: 0.99
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: three sigma trim inaccuracy
+deliverables:
+  required_roles:
+  - netlist
+  - testbench
+  - measurement_code
+  - raw_evidence
+  - manifest_json
+  - result_json
+  - replay_instructions
+  - design_report
+  agent_generated:
+  - netlist
+  - testbench
+  - measurement_code
+  - replay_instructions
+  - design_report
+  local_only_by_default: true
+review:
+  acceptance_status: pending
+  release_status: not_published
+  blockers:
+  - 原始晶圆厂、工艺 flavor 未公开；65/180 nm 通用模型不可直接宣称原工艺复现。
+  - 需有 native NMOS、高阈值 PMOS 与可信亚阈值/结漏电、温度、噪声和 mismatch 模型；缺这些不允许用理想阈值器件冒充。
+  - Fig.1 可确定架构但修调方案、输出负载及测试电源边沿须冻结。
+  - 皮安级电流的数值精度、gmin/abstol、结面积模型必须独立核对；不能通过任意调低 leakage 得到虚假结果。
+privacy:
+  local_artifacts_only_by_default: true
+  forbid_default_upload:
+  - PDK
+  - license_info
+  - private_netlist
+  - raw_waveforms
+  - full_logs
+  - full_agent_trajectory
+  public_receipt: whitelist_structured_status_after_user_authorization
+  verification_level: L0/L1 local protocol evidence only; independent verification separate

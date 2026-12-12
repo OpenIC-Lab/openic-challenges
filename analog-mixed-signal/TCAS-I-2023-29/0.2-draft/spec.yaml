@@ -1,0 +1,371 @@
+schema_version: '0.2'
+challenge_id: TCAS-I-2023-29
+task_version: 0.2-draft
+display_id: TCAS-I-29
+title: A 0.0022 mm² 10 bit 20 MS/s SAR ADC With Passive Single-Ended-to-Differential-Converter
+field: analog_mixed_signal
+task_type: analog_frontend_reproduction
+status: draft
+trial_readiness: ready_for_local_trial_after_source_and_environment_check
+difficulty: medium_high
+source:
+  doi: 10.1109/tcsi.2022.3203792
+  year: 2023
+  venue: TCAS-I
+  original_number: '29'
+  doi_url: https://doi.org/10.1109/tcsi.2022.3203792
+  full_text_url: https://pure.tue.nl/ws/files/302806249/A_0.0022_mm_10_bit_20_MS_s_SAR_ADC_With_Passive_Single-Ended-to-Differential-Converter.pdf
+  expected_pdf_pages: 12
+  verified_pdf_sha256: 2a2f402a63dc4181418db16dbd8ebe21faaf7b1a9e244dbaf112f1537f920923
+  full_text_status: verified_download
+  local_material_path: references/paper.pdf
+  bundled: false
+  redistribution: not_verified; do_not_host_or_redistribute
+scope:
+  target_dut: 复现 10 位单端输入异步 SAR ADC，包含无源单端转差分前端、差分 CDAC、动态比较器与 SAR 控制。
+  design_stage: pre_layout
+  design_artifact: transistor_level_netlist_plus_necessary_digital_control
+  excluded:
+  - layout
+  - schematic_rendering
+  - GDS
+  - DRC
+  - LVS
+  - PEX
+  - post_layout
+  - silicon_measurement
+  - tapeout
+  requirements:
+  - 保持无源电荷转移，包含时钟升压和复位；可对照不含 SDC 的对应差分 ADC。
+environment:
+  foundry: null
+  node_nm: 65
+  process_variant: CMOS
+  simulator: any_compatible_licensed_local_simulator
+  stage: pre_layout
+  require_legal_local_PDK: true
+  missing_or_different_process: BLOCKED or separate explicitly labeled exploration; never claim same-process reproduction
+interfaces:
+  status: proposed_confirm_with_paper
+  ports:
+  - vdd
+  - vss
+  - vin_se
+  - vb
+  - clk1
+  - clk2
+  - dout[9:0]
+  - data_valid
+conditions:
+- id: nominal_adc
+  description: Single-ended SDC + SAR prototype operating point.
+  source: pp.35–38, Sections III–IV; Table III; Fig.2, Fig.11
+  supply_V: 1.0
+  reference_V: 1.0
+  nominal_input_bias_V: 0.5
+  fs_Hz: 20000000
+  input_range_Vpp: 0.92
+  clock1_duty_percent: 72
+  clock2_duty_percent: 25
+  notes: VB was adjusted manually to mid-code in silicon, which also cancels system offset. Nominal VB=VDD/2 from
+    p.30. No other calibration. Figure 2 timing must be observed.
+  label: 标称 ADC 工况
+  parameters:
+  - id: supply_V
+    label: 电源
+    status: specified
+    unit: V
+    value: 1.0
+  - id: reference_V
+    label: reference
+    status: specified
+    unit: V
+    value: 1.0
+  - id: nominal_input_bias_V
+    label: nominal input bias
+    status: specified
+    unit: V
+    value: 0.5
+  - id: fs_Hz
+    label: fs
+    status: specified
+    unit: Hz
+    value: 20000000
+  - id: input_range_Vpp
+    label: input range
+    status: specified
+    unit: Vpp
+    value: 0.92
+  - id: clock1_duty_percent
+    label: clock1 duty
+    status: specified
+    unit: '%'
+    value: 72
+  - id: clock2_duty_percent
+    label: clock2 duty
+    status: specified
+    unit: '%'
+    value: 25
+- id: near_nyquist
+  description: Measured near-Nyquist comparison; use coherent tone in a locally declared pre-layout test.
+  source: p.38, Figs.15–16
+  supply_V: 1
+  fs_Hz: 20000000
+  fin_Hz: 9499375
+  notes: Exact tone amplitude not explicit in Fig.15/16; use documented amplitude, not silently infer full scale.
+    Fig.16 is the improved-cabling measurement.
+  label: 近 Nyquist 输入
+  parameters:
+  - id: supply_V
+    label: 电源
+    status: specified
+    unit: V
+    value: 1
+  - id: fs_Hz
+    label: fs
+    status: specified
+    unit: Hz
+    value: 20000000
+  - id: fin_Hz
+    label: fin
+    status: specified
+    unit: Hz
+    value: 9499375
+- id: static_histogram
+  description: Code-density static linearity.
+  source: pp.37–38, Fig.18–19; Table III
+  fs_Hz: 20000000
+  supply_V: 1
+  histogram_samples: 5000000
+  measured_chips: 5
+  notes: Separate instances of the ADC were used, with different random mismatch; input histogram details beyond
+    paper must be documented.
+  label: 静态线性度
+  parameters:
+  - id: fs_Hz
+    label: fs
+    status: specified
+    unit: Hz
+    value: 20000000
+  - id: supply_V
+    label: 电源
+    status: specified
+    unit: V
+    value: 1
+  - id: histogram_samples
+    label: histogram samples
+    status: specified
+    value: 5000000
+  - id: measured_chips
+    label: measured chips
+    status: specified
+    value: 5
+- id: sdc_effective_caps
+  description: Signal transfer using reported effective capacitances; analytically check front-end charge redistribution.
+  source: p.35, Section III-A, Eq.4, Eq.14; Table I
+  C1_fF: 330
+  C2_fF: 242
+  supply_V: 1
+  notes: Reported C1 and C2 values are derived from post-layout extraction; effective LSB 125 aF, effective DAC
+    total 128 fF and Cp 114 fF. Model equivalent explicit capacitances if authorized, clearly distinguish from real
+    PEX.
+  label: SDC 电容
+  parameters:
+  - id: C1_fF
+    label: C1
+    status: specified
+    unit: fF
+    value: 330
+  - id: C2_fF
+    label: C2
+    status: specified
+    unit: fF
+    value: 242
+  - id: supply_V
+    label: 电源
+    status: specified
+    unit: V
+    value: 1
+metrics:
+- id: resolution
+  condition_id: nominal_adc
+  unit: bit
+  definition: Number of output bits in a valid ADC conversion, preserving full-scale code order.
+  paper_reference:
+    kind: prototype_spec
+    source: p.35, Section III-A; Table III
+    value: 10
+    notes: Digital output width plus functional conversion, not ENOB.
+    status: specified
+  acceptance:
+    status: provisional
+    required: false
+    op: ==
+    value: 10
+  reporting_required: true
+  label: 分辨率
+- id: sampling_rate
+  condition_id: nominal_adc
+  unit: MS/s
+  definition: Rate of valid conversions obtained from timestamps of output-valid events.
+  paper_reference:
+    kind: prototype_spec
+    source: p.35, Section III-A; Table III
+    value: 20
+    notes: Timing goal, distinguish configured clock from successful conversions.
+    status: specified
+  acceptance:
+    status: provisional
+    required: false
+    op: '>='
+    value: 20
+  reporting_required: true
+  label: 采样率
+- id: sndr
+  condition_id: near_nyquist
+  unit: dB
+  definition: Fundamental signal power divided by noise plus distortion power in Nyquist band; consistent FFT bin
+    masking and dB definition.
+  paper_reference:
+    kind: silicon_measured
+    source: p.38, Table III and Figs.15–16
+    value: 54.7
+    notes: Summary Table III reports 54.7 dB; Fig.15 reports 54.9 dB at specified tone and Fig.16 55.8 dB after
+      improved cabling. Exact pre-layout threshold needs review; include noise/mismatch model scope.
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: SNDR
+- id: sfdr
+  condition_id: near_nyquist
+  unit: dB
+  definition: Fundamental amplitude to largest non-fundamental spur ratio; report input level and FFT.
+  paper_reference:
+    kind: silicon_measured
+    source: p.38, Table III
+    value: 65.1
+    notes: Independent silicon summary, not deterministic no-noise simulation target.
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: SFDR
+- id: power
+  condition_id: nominal_adc
+  unit: uW
+  definition: Average total DUT supply energy divided by elapsed valid-conversion interval.
+  paper_reference:
+    kind: silicon_measured
+    source: p.38, Table III; Fig.21 p.39
+    value: 54
+    notes: Includes SDC and its clock boosting; stand-alone ADC 49 uW. Exclude external stimulus and instrument,
+      include actual DUT clock/logic.
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: 功耗
+- id: walden_fom
+  condition_id: nominal_adc
+  unit: fJ/conv-step
+  definition: P/(fs*2^ENOB), ENOB calculated from SNDR using the standard full-scale convention; record assumptions.
+  paper_reference:
+    kind: silicon_measured
+    source: p.38, Table III
+    value: 6.1
+    notes: Reported summary; reevaluate with matching input amplitude convention, not an independent threshold.
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: Walden FoM
+- id: inl_max_abs
+  condition_id: static_histogram
+  unit: LSB
+  definition: Absolute maximum of code transition deviation from the chosen linear reference after removing offset/gain
+    according to a declared convention.
+  paper_reference:
+    kind: silicon_measured
+    source: p.38, Table III
+    value: 0.6
+    notes: Fig.18 individual SDC+ADC 0.44 LSB; Table III is summary, do not combine.
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: 最大 |INL|
+- id: dnl_max_abs
+  condition_id: static_histogram
+  unit: LSB
+  definition: Maximum absolute deviation of code width from ideal 1 LSB.
+  paper_reference:
+    kind: silicon_measured
+    source: p.38, Table III
+    value: 0.38
+    notes: Fig.18 example 0.30 LSB; mismatch depends on process and layout.
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: 最大 |DNL|
+- id: sdc_gain
+  condition_id: sdc_effective_caps
+  unit: V/V
+  definition: Held differential SDC+ADC input voltage versus sampled single-ended input, slope around nominal bias.
+  paper_reference:
+    kind: analytical_with_extracted_caps
+    source: p.35, Section III-A Eq.4
+    value: 1.15
+    notes: Equivalent, ideal charge-sharing reference, not unextracted schematic target.
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: sdc gain
+deliverables:
+  required_roles:
+  - netlist
+  - testbench
+  - measurement_code
+  - raw_evidence
+  - manifest_json
+  - result_json
+  - replay_instructions
+  - design_report
+  agent_generated:
+  - netlist
+  - testbench
+  - measurement_code
+  - replay_instructions
+  - design_report
+  local_only_by_default: true
+review:
+  acceptance_status: pending
+  release_status: not_published
+  blockers:
+  - Original foundry and exact PDK unspecified; only authorized 65-nm model may be used, document differences.
+  - MOM delta-length capacitors depend on physical geometry and parasitics; no layout in this task, nominal capacitance
+    may be represented explicitly but cannot certify physical LSB matching.
+  - Prior-work SAR, comparator and asynchronous logic implementations are cited as references [12]–[15]; reconstruct
+    independently from accessible material and identify omissions.
+  - Noise, FFT input amplitude, measurement cabling and device mismatch are not completely specified; pre-layout
+    thresholds must be frozen after prototype review.
+privacy:
+  local_artifacts_only_by_default: true
+  forbid_default_upload:
+  - PDK
+  - license_info
+  - private_netlist
+  - raw_waveforms
+  - full_logs
+  - full_agent_trajectory
+  public_receipt: whitelist_structured_status_after_user_authorization
+  verification_level: L0/L1 local protocol evidence only; independent verification separate

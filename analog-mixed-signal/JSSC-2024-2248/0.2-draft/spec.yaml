@@ -1,0 +1,390 @@
+schema_version: '0.2'
+challenge_id: JSSC-2024-2248
+task_version: 0.2-draft
+display_id: JSSC-2248
+title: Piezoelectric Energy Harvesting Interface Using Self-Bias-Flip Rectifier and Switched-PEH DC-DC for MPPT
+field: analog_mixed_signal
+task_type: analog_frontend_reproduction
+status: draft
+trial_readiness: ready_for_local_trial_after_source_and_environment_check
+difficulty: advanced
+source:
+  doi: 10.1109/jssc.2023.3341865
+  year: 2024
+  venue: JSSC
+  original_number: '2248'
+  doi_url: https://doi.org/10.1109/jssc.2023.3341865
+  full_text_url: https://repository.tudelft.nl/file/File_5d297fc6-8996-4123-9ac6-1ccb565fa29f
+  expected_pdf_pages: 14
+  verified_pdf_sha256: 003a3088883c9eeaacb22d9dcf3adbb0d3a16fd84b49dffd60e4c7eef1fa9eaa
+  full_text_status: verified_download
+  local_material_path: references/paper.pdf
+  bundled: false
+  redistribution: not_verified; do_not_host_or_redistribute
+scope:
+  target_dut: 复现四路压电能量采集接口，包含电压翻转、整流、电荷回收、协作 DC–DC 及 MPPT。压电源与负载为外部模型。
+  design_stage: pre_layout
+  design_artifact: transistor_level_netlist_plus_necessary_digital_control
+  excluded:
+  - layout
+  - schematic_rendering
+  - GDS
+  - DRC
+  - LVS
+  - PEX
+  - post_layout
+  - silicon_measurement
+  - tapeout
+  requirements:
+  - 包含自偏置电压翻转、开关阵列、可重构变比、零交叉检测和控制。四个压电单元、电容、振动激励及负载为外部模型。
+environment:
+  foundry: null
+  node_nm: 180
+  process_variant: 0.18 μm CMOS；原文未指定晶圆厂、器件电压选件与完整PDK
+  simulator: any_compatible_licensed_local_simulator
+  stage: pre_layout
+  require_legal_local_PDK: true
+  missing_or_different_process: BLOCKED or separate explicitly labeled exploration; never claim same-process reproduction
+interfaces:
+  status: proposed_confirm_with_paper
+  ports:
+  - PEH1_P
+  - PEH1_N
+  - PEH2_P
+  - PEH2_N
+  - PEH3_P
+  - PEH3_N
+  - PEH4_P
+  - PEH4_N
+  - VLOAD
+  - VRECT_MON
+  - VSS
+  - MODE_REQ
+  - RESET
+conditions:
+- id: flip_bench
+  description: 论文电压翻转测量；记录每个压电单元两端电压，核对翻转前后稳定电平。
+  source: p.2255, Sec.IV, Figs.17–19；88 nF 来自 Fig.18 图中文字；等电容假设见 p.2250, Eq.(1) 前文。
+  label: flip bench
+  parameters:
+  - id: excitation_frequency_Hz
+    label: excitation frequency
+    status: specified
+    unit: Hz
+    value: 100
+  - id: load_voltage_V
+    label: load voltage
+    status: specified
+    unit: V
+    value: 4.8
+  - id: total_PEH_capacitance_nF
+    label: total PEH capacitance
+    status: specified
+    unit: nF
+    value: 88
+  - id: VCR
+    label: VCR
+    status: specified
+    value: 2
+  - id: PEH_count
+    label: PEH count
+    status: specified
+    value: 4
+  - id: matched_source_capacitances
+    label: matched source capacitances
+    status: specified
+    value: true
+  - id: source_physical_part
+    label: source physical part
+    status: specified
+    value: PPA-1021
+  - id: load_control
+    label: load control
+    status: specified
+    value: 手动调负载电流以设定 VLOAD；前仿可扫负载但须报告边界
+- id: rectifier_sweep
+  description: 仅整流端输出功率与同源理想 FBR 的比较；固定 PEH 来源并扫描整流端工作点，找到最大功率。
+  source: pp.2251,2255–2256, Eq.(14)–(15), Figs.21–22。
+  label: rectifier sweep
+  parameters:
+  - id: excitation_frequency_Hz
+    label: excitation frequency
+    status: specified
+    unit: Hz
+    value: 100
+  - id: PEH_count
+    label: PEH count
+    status: specified
+    value: 4
+  - id: VP_open_circuit_values_V
+    label: VP open circuit values
+    status: specified
+    unit: V
+    value:
+    - 1.5
+    - 2.32
+    - 4.4
+  - id: FBR_diode_drop_V
+    label: FBR diode drop
+    status: specified
+    unit: V
+    value: 0
+  - id: VRECT
+    label: VRECT
+    status: specified
+    value: sweep; 最大值点由结果确定
+  notes:
+  - label: comparison boundary
+    text: rectifier only
+    status: specified
+- id: system_sweep
+  description: 端到端负载功率与源条件扫描；变比 1/2/3/4 分别评估，不使用额外飞跨电容替代 PEH。
+  source: pp.2251,2255–2257, Figs.9,23–25。
+  label: system sweep
+  parameters:
+  - id: excitation_frequency_Hz
+    label: excitation frequency
+    status: specified
+    unit: Hz
+    value: 100
+  - id: load_voltage_V
+    label: load voltage
+    status: specified
+    unit: V
+    value: 4.8
+  - id: VCR_values
+    label: VCR values
+    status: specified
+    value:
+    - 1
+    - 2
+    - 3
+    - 4
+  - id: PEH_open_circuit_V_range
+    label: PEH open circuit V range
+    status: specified
+    value:
+    - 0.78
+    - 4.9
+  - id: FBR_diode_drop_V
+    label: FBR diode drop
+    status: specified
+    unit: V
+    value: 0
+- id: flip_simulation
+  description: 论文功能波形仿真；记录翻转电平及翻转持续时间。
+  source: pp.2251–2252, Fig.8；Fig.9 的 VLOAD=4.8 V。
+  label: flip simulation
+  parameters:
+  - id: excitation_frequency_Hz
+    label: excitation frequency
+    status: specified
+    unit: Hz
+    value: 100
+  - id: PEH_count
+    label: PEH count
+    status: specified
+    value: 4
+  - id: VRECT
+    label: VRECT
+    status: specified
+    value: 由工作点决定
+  - id: load_voltage_V
+    label: load voltage
+    status: specified
+    unit: V
+    value: 4.8
+  notes:
+  - label: note
+    text: 100 Hz 取自论文整机测试；Fig.8 的半周期与 80 μs /1.6% 一致，非额外 PVT 条件
+    status: specified
+metrics:
+- id: voltage_flip_efficiency
+  condition_id: flip_bench
+  unit: '%'
+  definition: 对相同事件，以翻转完成后的电压绝对值和翻转前整流端正电压作归一化：100×(|VRBT|+VRECT)/(2×VRECT)。
+  paper_reference:
+    kind: silicon_measured
+    value: 80
+    source: p.2255, Eq.(16), Fig.18
+    notes: 论文测量从 –2.5 V 到 +1.5 V，在反向半周期也验证相反极性。
+    status: specified
+  acceptance_recommendation:
+    status: review_required
+    required: false
+    rationale: 此参考对应论文报告的特定仿真、理论模型或芯片测量条件，未经同工艺前仿及统一边界验证，不设自动通过阈值。
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: voltage flip efficiency
+- id: rectifier_max_output
+  condition_id: rectifier_sweep
+  unit: uW
+  definition: 在指定 VP 下扫描 VRECT，对稳定周期的整流端输出功率取最大值。
+  paper_reference:
+    kind: silicon_measured
+    value: 162
+    source: p.2256, Fig.21
+    notes: 对应 VP=4.4 V；不与端到端 POUT 混淆。
+    status: specified
+  acceptance_recommendation:
+    status: review_required
+    required: false
+    rationale: 此参考对应论文报告的特定仿真、理论模型或芯片测量条件，未经同工艺前仿及统一边界验证，不设自动通过阈值。
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: rectifier max output
+- id: rectifier_peak_mopir
+  condition_id: rectifier_sweep
+  unit: ratio
+  definition: 同源条件下整流端最大输出功率除以理想 FBR 最大输出功率。理想 FBR 按论文四个相同 PEH 模型。
+  paper_reference:
+    kind: silicon_measured
+    value: 4.98
+    source: p.2256, Fig.22；p.2251, Eq.(14)–(15)
+    notes: 对应 VP=2.32 V；仅整流阶段。
+    status: specified
+  acceptance_recommendation:
+    status: review_required
+    required: false
+    rationale: 此参考对应论文报告的特定仿真、理论模型或芯片测量条件，未经同工艺前仿及统一边界验证，不设自动通过阈值。
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: rectifier peak MOPIR
+- id: rectifier_ideal_mopir
+  condition_id: rectifier_sweep
+  unit: ratio
+  definition: 同一输入等电容的理想化解析 MOPIRRECT。
+  paper_reference:
+    kind: theoretical
+    value: 5.128
+    source: p.2251, Eq.(15)
+    notes: 是解析理想上限，不是硅片或前仿测量。
+    status: specified
+  acceptance_recommendation:
+    status: review_required
+    required: false
+    rationale: 此参考对应论文报告的特定仿真、理论模型或芯片测量条件，未经同工艺前仿及统一边界验证，不设自动通过阈值。
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: rectifier ideal MOPIR
+- id: system_peak_mopir
+  condition_id: system_sweep
+  unit: ratio
+  definition: DUT 给负载的最大平均功率除以同源理想 FBR 的最大功率，统一含控制及变比损耗。
+  paper_reference:
+    kind: silicon_measured
+    value: 4.88
+    source: p.2256, Fig.24
+    notes: VCR=1；不要用整流器峰值 4.98 替代。
+    status: specified
+  acceptance_recommendation:
+    status: review_required
+    required: false
+    rationale: 此参考对应论文报告的特定仿真、理论模型或芯片测量条件，未经同工艺前仿及统一边界验证，不设自动通过阈值。
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: system peak MOPIR
+- id: system_wide_range_mopir
+  condition_id: system_sweep
+  unit: ratio
+  definition: 在 VP 范围按论文条件测端到端 MOPIR 曲线，报告各点及最小值。
+  paper_reference:
+    kind: silicon_measured
+    range:
+      lower_exclusive: 3.5
+    source: p.2257, Sec.IV；Fig.24
+    notes: VP=0.78–4.9 V；最优变比选择，非每档都必须 >3.5。
+    status: pending
+  acceptance_recommendation:
+    status: review_required
+    required: false
+    rationale: 此参考对应论文报告的特定仿真、理论模型或芯片测量条件，未经同工艺前仿及统一边界验证，不设自动通过阈值。
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: system wide range MOPIR
+- id: system_efficiency_at_vcr3
+  condition_id: system_sweep
+  unit: '%'
+  definition: 稳态下送至负载的平均功率除以系统输入平均功率，按论文功耗边界记录各子块损耗。
+  paper_reference:
+    kind: silicon_measured
+    value: 82.6
+    source: p.2257, Fig.25
+    notes: VCR=3×；未完整披露该点所有电学输入，不能做硬门限。
+    status: specified
+  acceptance_recommendation:
+    status: review_required
+    required: false
+    rationale: 此参考对应论文报告的特定仿真、理论模型或芯片测量条件，未经同工艺前仿及统一边界验证，不设自动通过阈值。
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: system efficiency at vcr3
+- id: rebuilt_voltage_ratio
+  condition_id: flip_simulation
+  unit: ratio
+  definition: 零交叉翻转完成后的 |VPEH| 与整流端电压比。
+  paper_reference:
+    kind: simulation_unspecified
+    value: 0.61
+    source: pp.2250–2251, Eq.(9), Fig.8(b)
+    notes: 论文给出仿真结果，与解析式一致。
+    status: specified
+  acceptance_recommendation:
+    status: review_required
+    required: false
+    rationale: 此参考对应论文报告的特定仿真、理论模型或芯片测量条件，未经同工艺前仿及统一边界验证，不设自动通过阈值。
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: rebuilt voltage ratio
+deliverables:
+  required_roles:
+  - netlist
+  - testbench
+  - measurement_code
+  - raw_evidence
+  - manifest_json
+  - result_json
+  - replay_instructions
+  - design_report
+  agent_generated:
+  - netlist
+  - testbench
+  - measurement_code
+  - replay_instructions
+  - design_report
+  local_only_by_default: true
+review:
+  acceptance_status: pending
+  release_status: not_published
+  blockers:
+  - 原文未确认晶圆厂、适用高压器件及 PDK 许可；4.8V 节点须采用符合 PDK 额定电压的实现，不假设普通薄氧器件可安全承担。
+  - 原文压电机电参数、寄生、储能电容及全部测量负载曲线不足以直接校准真实机电条件；先确认等效源与测试边界。
+  - 实际样片与理想 FBR 的比较须确认基线定义、控制电源计入范围和变比选择；没有统一前仿验收线。
+  - 系统级电路及外部夹具复杂；挑战上线前需冻结测试条件和参考 DUT 边界。
+privacy:
+  local_artifacts_only_by_default: true
+  forbid_default_upload:
+  - PDK
+  - license_info
+  - private_netlist
+  - raw_waveforms
+  - full_logs
+  - full_agent_trajectory
+  public_receipt: whitelist_structured_status_after_user_authorization
+  verification_level: L0/L1 local protocol evidence only; independent verification separate

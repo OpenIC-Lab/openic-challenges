@@ -1,0 +1,350 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "OpenIC challenge specification v0.2",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "challenge_id",
+    "task_version",
+    "display_id",
+    "title",
+    "field",
+    "task_type",
+    "status",
+    "trial_readiness",
+    "source",
+    "scope",
+    "environment",
+    "interfaces",
+    "conditions",
+    "metrics",
+    "deliverables",
+    "review",
+    "privacy"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "0.2"
+    },
+    "challenge_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "task_version": {
+      "const": "0.2-draft"
+    },
+    "display_id": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1
+    },
+    "field": {
+      "enum": [
+        "analog_mixed_signal",
+        "digital",
+        "rf",
+        "silicon_photonics"
+      ]
+    },
+    "task_type": {
+      "const": "analog_frontend_reproduction"
+    },
+    "status": {
+      "const": "draft"
+    },
+    "trial_readiness": {
+      "enum": [
+        "blocked_fulltext",
+        "scope_review_required",
+        "ready_for_local_trial_after_source_and_environment_check"
+      ]
+    },
+    "source": {
+      "type": "object",
+      "required": [
+        "doi",
+        "doi_url",
+        "full_text_url",
+        "full_text_status",
+        "local_material_path",
+        "bundled",
+        "redistribution"
+      ],
+      "properties": {
+        "doi": {
+          "type": "string",
+          "pattern": "^10\\.[0-9]+/"
+        },
+        "full_text_status": {
+          "enum": [
+            "verified_download",
+            "first_page_only",
+            "verified_user_supplied"
+          ]
+        },
+        "full_text_url": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "local_material_path": {
+          "const": "references/paper.pdf"
+        },
+        "bundled": {
+          "const": false
+        }
+      }
+    },
+    "scope": {
+      "type": "object",
+      "required": [
+        "target_dut",
+        "design_stage",
+        "excluded",
+        "requirements"
+      ],
+      "properties": {
+        "design_stage": {
+          "const": "pre_layout"
+        }
+      }
+    },
+    "environment": {
+      "type": "object",
+      "required": [
+        "foundry",
+        "node_nm",
+        "stage",
+        "require_legal_local_PDK"
+      ],
+      "properties": {
+        "node_nm": {
+          "type": "integer",
+          "minimum": 3,
+          "maximum": 180
+        },
+        "stage": {
+          "const": "pre_layout"
+        },
+        "require_legal_local_PDK": {
+          "const": true
+        }
+      }
+    },
+    "interfaces": {
+      "type": "object",
+      "required": [
+        "ports",
+        "status"
+      ]
+    },
+    "conditions": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "description",
+          "parameters",
+          "source",
+          "label"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "source": {},
+          "parameters": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "label",
+                "status"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": "string"
+                },
+                "status": {
+                  "enum": [
+                    "specified",
+                    "pending"
+                  ]
+                }
+              },
+              "allOf": [
+                {
+                  "if": {
+                    "properties": {
+                      "status": {
+                        "const": "specified"
+                      }
+                    }
+                  },
+                  "then": {
+                    "required": [
+                      "value"
+                    ]
+                  },
+                  "else": {
+                    "not": {
+                      "required": [
+                        "value"
+                      ]
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    "metrics": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "condition_id",
+          "unit",
+          "definition",
+          "paper_reference",
+          "reporting_required",
+          "acceptance",
+          "label"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "unit": {
+            "type": "string",
+            "minLength": 1
+          },
+          "definition": {
+            "type": "string",
+            "minLength": 1
+          },
+          "paper_reference": {
+            "type": "object",
+            "required": [
+              "kind",
+              "source",
+              "status"
+            ],
+            "properties": {
+              "status": {
+                "enum": [
+                  "specified",
+                  "pending"
+                ]
+              }
+            },
+            "allOf": [
+              {
+                "if": {
+                  "properties": {
+                    "status": {
+                      "const": "specified"
+                    }
+                  }
+                },
+                "then": {
+                  "required": [
+                    "value"
+                  ]
+                },
+                "else": {
+                  "not": {
+                    "required": [
+                      "value"
+                    ]
+                  }
+                }
+              }
+            ]
+          },
+          "reporting_required": {
+            "const": true
+          },
+          "acceptance": {
+            "type": "object",
+            "required": [
+              "required",
+              "status"
+            ],
+            "properties": {
+              "required": {
+                "const": false
+              },
+              "status": {
+                "enum": [
+                  "provisional",
+                  "pending"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "review": {
+      "type": "object",
+      "required": [
+        "acceptance_status",
+        "release_status",
+        "blockers"
+      ],
+      "properties": {
+        "acceptance_status": {
+          "const": "pending"
+        },
+        "release_status": {
+          "const": "not_published"
+        }
+      }
+    },
+    "deliverables": {
+      "type": "object",
+      "required": [
+        "required_roles",
+        "local_only_by_default"
+      ],
+      "properties": {
+        "local_only_by_default": {
+          "const": true
+        }
+      }
+    },
+    "privacy": {
+      "type": "object",
+      "properties": {
+        "local_artifacts_only_by_default": {
+          "const": true
+        }
+      }
+    },
+    "track": {
+      "enum": [
+        "planar_mature",
+        "advanced_process"
+      ]
+    }
+  }
+}

@@ -1,0 +1,326 @@
+schema_version: '0.2'
+challenge_id: JSSC-2026-3181
+task_version: 0.2-draft
+display_id: JSSC-3181
+title: A Wide-Dynamic-Range Photovoltaic Energy Harvester With Adaptive Power-Scalable MPPT Control and Direct Power-to-Digital
+  Converter
+field: analog_mixed_signal
+task_type: analog_frontend_reproduction
+status: draft
+trial_readiness: ready_for_local_trial_after_source_and_environment_check
+difficulty: expert
+source:
+  doi: 10.1109/jssc.2026.3675521
+  year: 2026
+  venue: JSSC
+  original_number: '3181'
+  doi_url: https://doi.org/10.1109/jssc.2026.3675521
+  full_text_url: https://repository.tudelft.nl/file/File_823fef31-0e32-4dab-98e5-7686f6e80d1e
+  expected_pdf_pages: 13
+  verified_pdf_sha256: 322595f24f81d0a81188e96eb6f570ea94b62e85ba57fecec1d424fe3444ee53
+  full_text_status: verified_download
+  local_material_path: references/paper.pdf
+  bundled: false
+  redistribution: not_verified; do_not_host_or_redistribute
+scope:
+  target_dut: 复现光伏能量采集电源管理 IC，包含单电感 buck–boost、输入电压滞回控制、功率数字转换及 MPPT。
+  design_stage: pre_layout
+  design_artifact: transistor_level_netlist_plus_necessary_digital_control
+  excluded:
+  - layout
+  - schematic_rendering
+  - GDS
+  - DRC
+  - LVS
+  - PEX
+  - post_layout
+  - silicon_measurement
+  - tapeout
+  requirements:
+  - 包含直接功率数字转换、可缩放偏置、零电流检测、RDAC 和扰动观察控制。光伏、负载/电池为测试模型；控制与转换功耗分别测量。
+environment:
+  foundry: null
+  node_nm: 180
+  process_variant: standard 180 nm CMOS；foundry 未公开
+  simulator: any_compatible_licensed_local_simulator
+  stage: pre_layout
+  require_legal_local_PDK: true
+  missing_or_different_process: BLOCKED or separate explicitly labeled exploration; never claim same-process reproduction
+interfaces:
+  status: proposed_confirm_with_paper
+  ports:
+  - PV_IN
+  - PV_RETURN
+  - IND_L
+  - IND_R
+  - VOUT
+  - VSS
+  - RESET_IF_REQUIRED
+  - V_H_MON
+  - V_L_MON
+  - DPDC_MON
+  - D_RDAC_MON
+conditions:
+- id: pv_dynamic_range
+  description: 在不同光照对应的输入可用功率下稳态评估；每点先扫描同一光伏模型的 P–V 曲线得真实 MPP。
+  source: pp.3185,3189–3190, Figs.7,19–22。
+  label: PV dynamic range
+  parameters:
+  - id: PV_part
+    label: PV part
+    status: specified
+    value: KXOB25-05 × 3F
+  - id: PV_total_area_cm2
+    label: PV total area
+    status: specified
+    unit: cm2
+    value: 80
+  - id: input_power_W_range
+    label: input power W range
+    status: specified
+    value:
+    - 1.0e-05
+    - 1.0
+  - id: output_voltage_test_V
+    label: output voltage test
+    status: specified
+    unit: V
+    value:
+    - 1.5
+    - 3.3
+  - id: control_power_scaling
+    label: control power scaling
+    status: specified
+    value: ON; 图21/22 OFF 曲线仅对照
+  - id: MPP_voltage_approx_range_V
+    label: MPP voltage approx range
+    status: specified
+    unit: V
+    value:
+    - 1
+    - 2
+  - id: RDAC_resolution_bits
+    label: RDAC resolution
+    status: specified
+    unit: bit
+    value: 6
+- id: irradiation_step
+  description: 光照变化暂态；观察输入电压搜索并重新收敛。
+  source: p.3189, Fig.20；p.3189 stability summary。
+  label: irradiation step
+  parameters:
+  - id: input_power_before_uW
+    label: input power before
+    status: specified
+    unit: uW
+    value: 16
+  - id: input_power_after_uW
+    label: input power after
+    status: specified
+    unit: uW
+    value: 56
+  - id: RDAC_code_step_LSB
+    label: RDAC code step
+    status: specified
+    unit: LSB
+    value: 1
+  - id: hysteresis_window_observed_mV
+    label: hysteresis window observed
+    status: specified
+    unit: mV
+    value: 160
+  notes:
+  - label: note
+    text: 图20中的功率和窗口来自图上标注；具体光照变化波形需维护者冻结
+    status: specified
+- id: power_switch_ron
+  description: 前仿可独立观察功率开关导通电阻。
+  source: p.3188, Sec.IV-F。
+  label: power switch ron
+  parameters:
+  - id: VPV_gate_drive_V
+    label: VPV gate drive
+    status: specified
+    unit: V
+    value: 1.0
+  - id: VOUT_gate_drive_V
+    label: VOUT gate drive
+    status: specified
+    unit: V
+    value: 1.5
+  - id: corner_temperature
+    label: corner temperature
+    status: specified
+    value: 原文未指定，须另冻结
+metrics:
+- id: mppt_efficiency
+  condition_id: pv_dynamic_range
+  unit: '%'
+  definition: 在相同 PV 模型/光照及温度下，采能器从 PV 取得的稳态平均功率除以该模型 P–V 曲线 MPP 功率。每个点记录稳态窗口。
+  paper_reference:
+    kind: silicon_measured
+    value: 99.9
+    source: pp.3189–3190, Fig.21
+    notes: 峰值，不能当全部扫描点门限。
+    status: specified
+  acceptance_recommendation:
+    status: review_required
+    required: false
+    rationale: 此参考对应论文报告的特定仿真、理论模型或芯片测量条件，未经同工艺前仿及统一边界验证，不设自动通过阈值。
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: MPPT efficiency
+- id: mppt_efficiency_across_range
+  condition_id: pv_dynamic_range
+  unit: '%'
+  definition: 10 μW–1 W 逐点计算 ηMPPT 的曲线及已测试点最小值。
+  paper_reference:
+    kind: silicon_measured
+    range:
+      lower_exclusive: 98
+    source: pp.3189–3190, Fig.21, Table I
+    notes: 自动功率缩放 ON；光伏源模型和最小 MPP 电压影响结果。
+    status: pending
+  acceptance_recommendation:
+    status: review_required
+    required: false
+    rationale: 此参考对应论文报告的特定仿真、理论模型或芯片测量条件，未经同工艺前仿及统一边界验证，不设自动通过阈值。
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: MPPT efficiency across range
+- id: peak_conversion_efficiency
+  condition_id: pv_dynamic_range
+  unit: '%'
+  definition: 统一稳态边界下输出给负载/电池的净功率除以从光伏输入取得的平均功率；记录控制电路/外部辅助电源。
+  paper_reference:
+    kind: silicon_measured
+    value: 92.2
+    source: p.3189, Fig.22
+    notes: 图标注峰值 92.2%；论文摘要及正文写约92%，蓝色 VOUT=3.3 V 条件。
+    status: specified
+  acceptance_recommendation:
+    status: review_required
+    required: false
+    rationale: 此参考对应论文报告的特定仿真、理论模型或芯片测量条件，未经同工艺前仿及统一边界验证，不设自动通过阈值。
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: peak conversion efficiency
+- id: conversion_efficiency_range_3v3
+  condition_id: pv_dynamic_range
+  unit: '%'
+  definition: 在3.3 V输出条件下每点计算功率转换效率并记录最低值。
+  paper_reference:
+    kind: silicon_measured
+    range:
+      lower_exclusive: 82
+    source: pp.3189–3190, Fig.22, Table I
+    notes: 摘要概述 >82%；图22 中1.5 V 曲线最高输入端目测低于82%，因此按蓝色3.3 V曲线比较，不能宣称两个输出条件均 >82%。
+    status: pending
+  acceptance_recommendation:
+    status: review_required
+    required: false
+    rationale: 此参考对应论文报告的特定仿真、理论模型或芯片测量条件，未经同工艺前仿及统一边界验证，不设自动通过阈值。
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: conversion efficiency range 3v3
+- id: settle_after_power_step
+  condition_id: irradiation_step
+  unit: boolean
+  definition: 判断功率改变后是否重新搜索 MPP，稳态工作点在同一光伏模型 MPP 周围波动；同时保留搜索轨迹。
+  paper_reference:
+    kind: silicon_measured
+    value: true
+    source: p.3189, Fig.20
+    notes: 只参考论文行为，不设未经确定的时间或误差容差。
+    status: specified
+  acceptance_recommendation:
+    status: review_required
+    required: false
+    rationale: 此参考对应论文报告的特定仿真、理论模型或芯片测量条件，未经同工艺前仿及统一边界验证，不设自动通过阈值。
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: settle after power step
+- id: power_switch_ron_input
+  condition_id: power_switch_ron
+  unit: ohm
+  definition: 在论文所述最小可用驱动条件下分别记录 S1、S2 导通压降/电流；须声明测试偏置。
+  paper_reference:
+    kind: design_report
+    value: 0.05
+    source: p.3188, Sec.IV-F
+    notes: 约50 mΩ；论文未给出该数值的独立硅片测量流程、温度和电流。
+    status: specified
+  acceptance_recommendation:
+    status: review_required
+    required: false
+    rationale: 此参考对应论文报告的特定仿真、理论模型或芯片测量条件，未经同工艺前仿及统一边界验证，不设自动通过阈值。
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: power switch ron input
+- id: power_switch_ron_output
+  condition_id: power_switch_ron
+  unit: ohm
+  definition: 对应输出端驱动的 S3、S4 导通电阻，报告测试电流与温度。
+  paper_reference:
+    kind: design_report
+    value: 0.03
+    source: p.3188, Sec.IV-F
+    notes: 约30 mΩ；同上，非硬门限。
+    status: specified
+  acceptance_recommendation:
+    status: review_required
+    required: false
+    rationale: 此参考对应论文报告的特定仿真、理论模型或芯片测量条件，未经同工艺前仿及统一边界验证，不设自动通过阈值。
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: power switch ron output
+deliverables:
+  required_roles:
+  - netlist
+  - testbench
+  - measurement_code
+  - raw_evidence
+  - manifest_json
+  - result_json
+  - replay_instructions
+  - design_report
+  agent_generated:
+  - netlist
+  - testbench
+  - measurement_code
+  - replay_instructions
+  - design_report
+  local_only_by_default: true
+review:
+  acceptance_status: pending
+  release_status: not_published
+  blockers:
+  - 晶圆厂、具体器件选件和合法 PDK 未确认；1–3.3 V 节点与 1 W 输入工作点必须验证模型和额定值。
+  - 论文并未完整给出光伏源 I–V 模型参数及所有光照/热条件；需冻结测试源、真实 MPP 提取和输入功率定义。
+  - 板级电感、电容、负载/电池及寄生损耗对高功率转换效率影响很大；必须冻结模型与能量边界，不能用样片数字直接作前仿硬阈值。
+  - 全动态范围控制器的晶体管级长时间仿真成本很大；可先定义离散功率点与固定稳态窗口，待维护者审核，不可把缩减扫描冒充全范围复现。
+privacy:
+  local_artifacts_only_by_default: true
+  forbid_default_upload:
+  - PDK
+  - license_info
+  - private_netlist
+  - raw_waveforms
+  - full_logs
+  - full_agent_trajectory
+  public_receipt: whitelist_structured_status_after_user_authorization
+  verification_level: L0/L1 local protocol evidence only; independent verification separate

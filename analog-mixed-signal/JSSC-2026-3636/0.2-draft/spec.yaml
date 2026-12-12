@@ -1,0 +1,851 @@
+schema_version: '0.2'
+challenge_id: JSSC-2026-3636
+task_version: 0.2-draft
+display_id: JSSC-3636
+title: A 0.5-ppm/°C Voltage Reference With Sub-Ranging On-Chip Self-Heating and Second-Order Compensation in 65-nm
+  CMOS
+field: analog_mixed_signal
+task_type: analog_frontend_reproduction
+status: draft
+trial_readiness: scope_review_required
+track: planar_mature
+difficulty: expert
+source:
+  doi: 10.1109/jssc.2025.3642879
+  year: 2026
+  venue: JSSC
+  original_number: '3636'
+  doi_url: https://doi.org/10.1109/jssc.2025.3642879
+  full_text_url: null
+  expected_pdf_pages: 12
+  verified_pdf_sha256: 6204d840589e6657c3dc0843dae5b963993ccb367bd2246a808228a3d54b15d5
+  full_text_status: verified_user_supplied
+  local_material_path: references/paper.pdf
+  bundled: false
+  redistribution: publisher_license_restricted; do_not_host_or_redistribute
+  authors:
+  - Wenzhao Lv
+  - Yu Sun
+  - Jin Xu
+  - Dan Ye
+  - Rongmei Chen
+  - Lei Liao
+  - Zhuojun Chen
+scope:
+  target_dut: 复现65 nm二阶曲率补偿电流型带隙基准及分段片上自加热温度锁定环路（TLL）的电路部分。
+  design_stage: pre_layout
+  design_artifact: transistor_level_netlist_plus_necessary_digital_control
+  excluded:
+  - layout
+  - schematic_rendering
+  - GDS
+  - DRC
+  - LVS
+  - PEX
+  - post_layout
+  - silicon_measurement
+  - tapeout
+  requirements:
+  - 保持论文 Fig. 11 的电流型带隙核心：衬底 PNP、分流电阻 R2 产生非线性 PTAT 电流、R1/R2/R3 比例实现二阶温度补偿。
+  - 包含论文的偏置、PMOS 输入折叠共源共栅放大器、40 kHz 斩波及与之共用非重叠时钟的电流镜 DEM、启动及 10 位同步 TC1 电阻修调。
+  - 先复现 10–85°C 不加热核心，比较有/无 R2 的温漂与工艺角；依据论文在 20°C 和 85°C 扫描选择一个固定 TC1 修调码，不得逐温点改码。
+  - 电路级复现 TLL、温感支路及加热功率控制；低温开启、接近 10°C 收敛，高温关闭。没有可信热模型时仅报告电气功能，不能以理想温度钳位宣称电热闭环复现。
+  - 有可信封装与局部热模型方可报告全温区电热闭环、热响应与功耗对照；论文实测或 COMSOL 结果仅作相应阶段的参考，不作为纯前仿通过阈值。
+environment:
+  foundry: null
+  node_nm: 65
+  process_variant: 标准 65 nm CMOS，衬底 PNP 与 P+ poly 非硅化电阻；代工厂未披露
+  simulator: any_compatible_licensed_local_simulator
+  stage: pre_layout
+  require_legal_local_PDK: true
+  missing_or_different_process: BLOCKED or separate explicitly labeled exploration; never claim same-process reproduction
+interfaces:
+  status: proposed_confirm_with_paper
+  ports:
+  - vdd
+  - vss
+  - vref
+  - clk
+  - trim_code
+  - vtem
+  - vhea
+  notes: 外部端口名称为赛题建议；论文 Fig.11–15 给出内部节点、两个时钟相位及外部40 kHz信号。调试探针不等于芯片封装引脚。
+conditions:
+- id: core_first_order
+  label: 一阶补偿基线
+  description: 关闭 R2 的一阶补偿基线。
+  source: Fig. 6(a), Table I, p.3640
+  parameters:
+  - id: temperature_C
+    label: 温度
+    status: specified
+    unit: °C
+    value:
+    - 10
+    - 85
+  - id: supply_V
+    label: 电源
+    status: pending
+    unit: V
+  - id: process_corner
+    label: 工艺角
+    status: specified
+    value: TT
+  - id: heater_enabled
+    label: 加热
+    status: specified
+    value: false
+  notes:
+  - label: 边界
+    text: 论文未明确该仿真的电源、负载；应声明本地测试值。
+    status: specified
+- id: core_second_order
+  label: 二阶补偿核心（不加热）
+  description: 独立比较 SS/TT/FF 在 TC1 修调后的温度曲线。
+  source: Fig. 6(b), Table I, p.3640
+  parameters:
+  - id: temperature_C
+    label: 温度
+    status: specified
+    unit: °C
+    value:
+    - 10
+    - 85
+  - id: supply_V
+    label: 电源
+    status: pending
+    unit: V
+  - id: process_corner
+    label: 工艺角
+    status: specified
+    value:
+    - SS
+    - TT
+    - FF
+  - id: heater_enabled
+    label: 加热
+    status: specified
+    value: false
+  notes:
+  - label: 边界
+    text: 原文未给出仿真专用修调码；R2 不作逐角/逐温点重新修调。
+    status: specified
+- id: process_mc
+  label: 工艺蒙特卡洛（不加热）
+  description: 采用固定修调码，保留工艺随机性。
+  source: Fig. 7, Table I, p.3640
+  parameters:
+  - id: temperature_C
+    label: 温度
+    status: specified
+    unit: °C
+    value:
+    - 10
+    - 85
+  - id: supply_V
+    label: 电源
+    status: pending
+    unit: V
+  - id: sample_count
+    label: 样本数
+    status: specified
+    value: 500
+  - id: trim_policy
+    label: 修调码
+    status: specified
+    value: 全部样本固定同一码
+  - id: heater_enabled
+    label: 加热
+    status: specified
+    value: false
+  notes:
+  - label: 边界
+    text: 工艺 Monte Carlo 与失配 Monte Carlo 分开；论文未披露 PDK 统计模型。
+    status: specified
+- id: nominal
+  label: 标称工作点
+  description: 温度高于加热阈值时工作；测量各必要支路总电流，并报告稳定输出。
+  source: Abstract, Fig. 15, Fig. 19(c), Table III
+  parameters:
+  - id: ambient_temperature_C
+    label: 环境温度
+    status: specified
+    unit: °C
+    value: 27
+  - id: supply_V
+    label: 电源
+    status: specified
+    unit: V
+    value: 1.8
+  - id: chopping_frequency_kHz
+    label: 斩波及 DEM 共用时钟
+    status: specified
+    unit: kHz
+    value: 40
+  - id: heater_enabled
+    label: 加热
+    status: specified
+    value: false
+  notes:
+  - label: 边界
+    text: 外部电容滤除斩波和 DEM 纹波；论文未给出具体电容值与负载。
+    status: specified
+- id: temperature
+  label: 全温区（硅片参考）
+  description: 对照同一示例的关闭/开启自加热，以及修调后的15片实测统计。
+  source: Fig. 15–18, pp.3643–3644
+  parameters:
+  - id: ambient_temperature_C
+    label: 环境温度
+    status: specified
+    unit: °C
+    value:
+    - -40
+    - 85
+  - id: supply_V
+    label: 电源
+    status: specified
+    unit: V
+    value: 1.8
+  - id: chopping_frequency_kHz
+    label: 斩波及 DEM 共用时钟
+    status: specified
+    unit: kHz
+    value: 40
+  - id: trim_calibration_temperature_C
+    label: TC1 修调温度
+    status: specified
+    unit: °C
+    value:
+    - 20
+    - 85
+  - id: heater_setpoint_C
+    label: 加热阈值
+    status: specified
+    unit: °C
+    value: 10
+  - id: sample_count_reference
+    label: 实测样本数
+    status: specified
+    value: 15
+  notes:
+  - label: 边界
+    text: 全温区结果依赖封装和局部热分布；仿真结果不得冒充硅片实测样本。
+    status: specified
+- id: temperature_sim_heated
+  label: 全温区（论文仿真参考）
+  description: 论文 Table I 的加热后仿真温漂；须明确采用的热模型或计算边界。
+  source: Table I, p.3640; p.3641
+  parameters:
+  - id: ambient_temperature_C
+    label: 环境温度
+    status: specified
+    unit: °C
+    value:
+    - -40
+    - 85
+  - id: supply_V
+    label: 电源
+    status: pending
+    unit: V
+  - id: process_corner
+    label: 工艺角
+    status: specified
+    value:
+    - SS
+    - TT
+    - FF
+  - id: heater_enabled
+    label: 加热
+    status: specified
+    value: true
+  - id: heater_setpoint_C
+    label: 加热阈值
+    status: specified
+    unit: °C
+    value: 10
+  notes:
+  - label: 边界
+    text: Table I 脚注注明加热时电压误差在 −40–85°C 求值；不可视为独立实测或已确认前仿。
+    status: specified
+- id: heater_cold
+  label: 低温加热（电热模型/实测参考）
+  description: 环境 −40°C 时对照稳态加热电流和升温瞬态；温感节点同时仿真。
+  source: Figs. 15, 19–20, pp.3643–3644
+  parameters:
+  - id: ambient_temperature_C
+    label: 环境温度
+    status: specified
+    unit: °C
+    value: -40
+  - id: supply_V
+    label: 电源
+    status: specified
+    unit: V
+    value: 1.8
+  - id: heater_setpoint_C
+    label: 加热阈值
+    status: specified
+    unit: °C
+    value: 10
+  - id: thermal_package_model
+    label: 封装热模型
+    status: pending
+  notes:
+  - label: 边界
+    text: 若无可信热模型，电路级检查 TLL 输出状态，并将热响应标为不可比较。
+    status: specified
+- id: heater_postlayout
+  label: 加热器与封装（后仿/热仿参考）
+  description: 仅作为建模边界与论文结果的来源，不要求生成版图或 COMSOL 模型。
+  source: pp.3640–3641, Figs. 8–9
+  parameters:
+  - id: ambient_temperature_C
+    label: 环境温度
+    status: specified
+    unit: °C
+    value: -40
+  - id: supply_V
+    label: 电源
+    status: specified
+    unit: V
+    value: 1.8
+  - id: heater_setpoint_C
+    label: 加热阈值
+    status: specified
+    unit: °C
+    value: 10
+  notes:
+  - label: 边界
+    text: 论文采用金属加热器后仿电阻及封装三维热模拟；实际功率依赖封装热阻。
+    status: specified
+- id: line
+  label: 电源灵敏度
+  description: 扫描 1.2–1.8 V；分温度报告，不混合高低温模式。
+  source: Fig. 22, p.3645; Table III
+  parameters:
+  - id: ambient_temperature_C
+    label: 环境温度
+    status: specified
+    unit: °C
+    value:
+    - -40
+    - 27
+    - 85
+  - id: supply_V
+    label: 电源
+    status: specified
+    unit: V
+    value:
+    - 1.2
+    - 1.8
+  - id: chopping_frequency_kHz
+    label: 斩波及 DEM 共用时钟
+    status: specified
+    unit: kHz
+    value: 40
+  notes:
+  - label: 边界
+    text: −40°C 的实测参考含自加热；无可信热模型则不可直接比较。
+    status: specified
+- id: noise
+  label: 低频噪声
+  description: 积分噪声频谱，说明测量/仿真与外部滤波条件。
+  source: Fig. 23, p.3645
+  parameters:
+  - id: ambient_temperature_C
+    label: 环境温度
+    status: specified
+    unit: °C
+    value: 27
+  - id: frequency_Hz
+    label: 积分频段
+    status: specified
+    unit: Hz
+    value:
+    - 0.1
+    - 10
+  - id: supply_V
+    label: 电源
+    status: pending
+    unit: V
+  - id: chopping_frequency_kHz
+    label: 斩波及 DEM 共用时钟
+    status: specified
+    unit: kHz
+    value: 40
+  - id: external_filter
+    label: 外部滤波
+    status: pending
+metrics:
+- id: tc_first_order
+  condition_id: core_first_order
+  unit: ppm/°C
+  label: 一阶补偿 TC
+  definition: 10–85°C 温漂；R2 不接入。
+  paper_reference:
+    kind: circuit_simulation_extraction_unspecified
+    value: 3.05
+    source: Fig. 6(a), Table I, p.3640
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+- id: tc_core_ss
+  condition_id: core_second_order
+  unit: ppm/°C
+  label: SS 角 TC
+  definition: 10–85°C，SS 角，二阶补偿后 TC。
+  paper_reference:
+    kind: circuit_simulation_extraction_unspecified
+    value: 0.26
+    source: Fig. 6(b), Table I, p.3640
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+- id: tc_core_tt
+  condition_id: core_second_order
+  unit: ppm/°C
+  label: TT 角 TC
+  definition: 10–85°C，TT 角，二阶补偿后 TC。
+  paper_reference:
+    kind: circuit_simulation_extraction_unspecified
+    value: 0.29
+    source: Fig. 6(b), Table I, p.3640
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+- id: tc_core_ff
+  condition_id: core_second_order
+  unit: ppm/°C
+  label: FF 角 TC
+  definition: 10–85°C，FF 角，二阶补偿后 TC。
+  paper_reference:
+    kind: circuit_simulation_extraction_unspecified
+    value: 0.26
+    source: Fig. 6(b), Table I, p.3640
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+- id: mc_mean
+  condition_id: process_mc
+  unit: ppm/°C
+  label: 平均 TC
+  definition: 500 次工艺蒙特卡洛，固定修调码。
+  paper_reference:
+    kind: circuit_simulation_extraction_unspecified
+    value: 5.73
+    source: Fig. 7, p.3640
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+- id: mc_std
+  condition_id: process_mc
+  unit: ppm/°C
+  label: TC 标准差
+  definition: 500 次工艺蒙特卡洛，固定修调码。
+  paper_reference:
+    kind: circuit_simulation_extraction_unspecified
+    value: 4.42
+    source: Fig. 7, p.3640
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+- id: mc_best
+  condition_id: process_mc
+  unit: ppm/°C
+  label: 最佳 TC
+  definition: 500 次工艺蒙特卡洛，固定修调码。
+  paper_reference:
+    kind: circuit_simulation_extraction_unspecified
+    value: 0.23
+    source: Fig. 7, p.3640
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+- id: vref
+  condition_id: nominal
+  unit: V
+  label: 参考电压
+  definition: 论文给出的标称参考电压（非实测样本平均值）。
+  paper_reference:
+    kind: design_target
+    value: 0.65
+    source: Fig. 11, Table III
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+- id: iq_room
+  condition_id: nominal
+  unit: uA
+  label: 室温总电流
+  definition: 室温总电流包含基准、偏置及 TLL，不计低温自加热。
+  paper_reference:
+    kind: silicon_measured
+    value: 23.3
+    source: Abstract, Fig. 19(c), p.3644
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+- id: tc_mean
+  condition_id: temperature
+  unit: ppm/°C
+  label: TC 均值
+  definition: 15 片硅片，全温区 TC 统计；单次仿真不得当作样品统计。
+  paper_reference:
+    kind: silicon_measured
+    value: 0.5
+    source: Fig. 18(a,c), p.3643
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+- id: tc_std
+  condition_id: temperature
+  unit: ppm/°C
+  label: TC 标准差
+  definition: 15 片硅片，全温区 TC 统计；单次仿真不得当作样品统计。
+  paper_reference:
+    kind: silicon_measured
+    value: 0.12
+    source: Fig. 18(a,c), p.3643
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+- id: tc_min
+  condition_id: temperature
+  unit: ppm/°C
+  label: 最小 TC
+  definition: 15 片硅片，全温区 TC 统计；单次仿真不得当作样品统计。
+  paper_reference:
+    kind: silicon_measured
+    value: 0.34
+    source: Fig. 18(a,c), p.3643
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+- id: tc_max
+  condition_id: temperature
+  unit: ppm/°C
+  label: 最大 TC
+  definition: 15 片硅片，全温区 TC 统计；单次仿真不得当作样品统计。
+  paper_reference:
+    kind: silicon_measured
+    value: 0.69
+    source: Fig. 18(a,c), p.3643
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+- id: tc_without_heating
+  condition_id: temperature
+  unit: ppm/°C
+  label: 关闭自加热 TC
+  definition: Fig. 16 所示单个实例的全温区温漂。
+  paper_reference:
+    kind: silicon_measured
+    value: 4.51
+    source: Fig. 16, p.3643
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+- id: tc_with_heating_example
+  condition_id: temperature
+  unit: ppm/°C
+  label: 开启自加热 TC
+  definition: Fig. 16 同一实例开启加热后的全温区温漂。
+  paper_reference:
+    kind: silicon_measured
+    value: 0.37
+    source: Fig. 16, p.3643
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+- id: vref_sample_mean
+  condition_id: temperature
+  unit: mV
+  label: 参考电压样本均值
+  definition: 修调后 15 个样片的参考电压统计；直方图测量温度未明确。
+  paper_reference:
+    kind: silicon_measured
+    value: 644.34
+    source: Fig. 18(b), p.3643
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+- id: vref_sigma_mu
+  condition_id: temperature
+  unit: '%'
+  label: 输出相对标准差
+  definition: 修调后输出电压样本相对标准差。
+  paper_reference:
+    kind: silicon_measured
+    value: 0.019
+    source: Fig. 18(b), p.3643
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+- id: tc_heated_ss
+  condition_id: temperature_sim_heated
+  unit: ppm/°C
+  label: SS 角加热 TC
+  definition: 论文加热后的SS角仿真结果；与未加热 10–85°C 前端结果分开。
+  paper_reference:
+    kind: author_simulation
+    value: 0.16
+    source: Table I, p.3640
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+- id: tc_heated_tt
+  condition_id: temperature_sim_heated
+  unit: ppm/°C
+  label: TT 角加热 TC
+  definition: 论文加热后的TT角仿真结果；与未加热 10–85°C 前端结果分开。
+  paper_reference:
+    kind: author_simulation
+    value: 0.18
+    source: Table I, p.3640
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+- id: tc_heated_ff
+  condition_id: temperature_sim_heated
+  unit: ppm/°C
+  label: FF 角加热 TC
+  definition: 论文加热后的FF角仿真结果；与未加热 10–85°C 前端结果分开。
+  paper_reference:
+    kind: author_simulation
+    value: 0.16
+    source: Table I, p.3640
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+- id: heater_current
+  condition_id: heater_cold
+  unit: mA
+  label: 低温加热电流
+  definition: −40°C 环境下稳态加热电流，不与室温微安静态电流混淆。
+  paper_reference:
+    kind: silicon_measured
+    value: 81
+    source: Fig. 19(b), p.3644
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+- id: heatup_time
+  condition_id: heater_cold
+  unit: s
+  label: 升温时间
+  definition: 从 −40°C 环境自加热至约 10°C，用 VTEM 判定。
+  paper_reference:
+    kind: silicon_measured
+    value: 0.3
+    source: Fig. 20(b), p.3644
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+- id: vtem_before
+  condition_id: heater_cold
+  unit: mV
+  label: 加热前温感电压
+  definition: 加热前温感支路节点电压；环境及芯片约 −40°C。
+  paper_reference:
+    kind: silicon_measured
+    value: 805
+    source: Fig. 20(a), p.3644
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+- id: vtem_after
+  condition_id: heater_cold
+  unit: mV
+  label: 加热后温感电压
+  definition: 加热后温感支路节点电压；芯片约 10°C。
+  paper_reference:
+    kind: silicon_measured
+    value: 710
+    source: Fig. 20(b), p.3644
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+- id: heater_resistance
+  condition_id: heater_postlayout
+  unit: ohm
+  label: 加热器电阻
+  definition: 论文金属电阻后仿值。
+  paper_reference:
+    kind: post_layout_simulation
+    value: 16.5
+    source: p.3641
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+- id: heater_mh_ron_min
+  condition_id: heater_postlayout
+  unit: ohm
+  label: 调节管最小导通电阻
+  definition: 1.8 V 下调节晶体管 MH 导通电阻的最小值。
+  paper_reference:
+    kind: post_layout_simulation
+    value: 1.3
+    source: p.3641
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+- id: thermal_gradient
+  condition_id: heater_postlayout
+  unit: °C
+  label: 热区最大温差
+  definition: COMSOL 仿真 −40°C 环境，活性器件表面温差。
+  paper_reference:
+    kind: author_simulation
+    value: 0.9
+    source: Fig. 9(c), p.3641
+    status: specified
+    notes: 仅热模型参考，不要求前仿复现。
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+- id: line_minus40
+  condition_id: line
+  unit: '%/V'
+  label: −40°C 电源灵敏度
+  definition: 1.2–1.8 V 下 −40°C 的参考输出相对变化率。
+  paper_reference:
+    kind: silicon_measured
+    value: 0.095
+    source: Fig. 22, p.3645
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+- id: line_room
+  condition_id: line
+  unit: '%/V'
+  label: 27°C 电源灵敏度
+  definition: 1.2–1.8 V 下 27°C 的参考输出相对变化率。
+  paper_reference:
+    kind: silicon_measured
+    value: 0.105
+    source: Fig. 22, p.3645
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+- id: line_85
+  condition_id: line
+  unit: '%/V'
+  label: 85°C 电源灵敏度
+  definition: 1.2–1.8 V 下 85°C 的参考输出相对变化率。
+  paper_reference:
+    kind: silicon_measured
+    value: 0.1
+    source: Fig. 22, p.3645
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+- id: low_frequency_noise
+  condition_id: noise
+  unit: uV
+  label: 积分噪声
+  definition: 0.1–10 Hz 积分噪声；注明积分方法与外部滤波器。
+  paper_reference:
+    kind: silicon_measured
+    value: 9.6
+    source: Fig. 23, p.3645
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+deliverables:
+  required_roles:
+  - netlist
+  - testbench
+  - measurement_code
+  - raw_evidence
+  - manifest_json
+  - result_json
+  - replay_instructions
+  - design_report
+  agent_generated:
+  - netlist
+  - testbench
+  - measurement_code
+  - replay_instructions
+  - design_report
+  local_only_by_default: true
+review:
+  acceptance_status: pending
+  release_status: not_published
+  blockers:
+  - 须使用合法 65 nm CMOS PDK，确认衬底 PNP、精密非硅化电阻、温度、统计及噪声模型可用。论文未披露代工厂。
+  - 10–85°C 不加热电气核心可单独测试；全温区电热闭环及加热瞬态须获可信封装与局部热模型，不能用理想钳温源替代。
+  - 正文实际在 20°C 与 85°C 扫描后为每个样品选定固定 TC1 码；与固定修调码工艺 Monte Carlo 条件不同。
+  - 论文未给出全套器件尺寸、仿真供电/温度步长/负载、外接滤波电容或电热模型的完整参数；须报告本地设置。正式验收阈值待冻结。
+privacy:
+  local_artifacts_only_by_default: true
+  forbid_default_upload:
+  - PDK
+  - license_info
+  - private_netlist
+  - raw_waveforms
+  - full_logs
+  - full_agent_trajectory
+  public_receipt: whitelist_structured_status_after_user_authorization
+  verification_level: L0/L1 local protocol evidence only; independent verification separate

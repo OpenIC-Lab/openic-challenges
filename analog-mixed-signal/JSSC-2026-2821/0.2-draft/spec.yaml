@@ -1,0 +1,301 @@
+schema_version: '0.2'
+challenge_id: JSSC-2026-2821
+task_version: 0.2-draft
+display_id: JSSC-2821
+title: Ultra-Low-Power Dynamic-Bias Comparators With Self-Clocked Latch in 65-nm CMOS
+field: analog_mixed_signal
+task_type: analog_frontend_reproduction
+status: draft
+trial_readiness: ready_for_local_trial_after_source_and_environment_check
+difficulty: basic/intermediate
+source:
+  doi: 10.1109/jssc.2025.3612157
+  year: 2026
+  venue: JSSC
+  original_number: '2821'
+  doi_url: https://doi.org/10.1109/JSSC.2025.3612157
+  full_text_url: https://ris.utwente.nl/ws/portalfiles/portal/508678664/Ultra-Low-Power_Dynamic-Bias_Comparators_With_Self-Clocked_Latch_in_65-nm_CMOS.pdf
+  expected_pdf_pages: 13
+  verified_pdf_sha256: 1a3ccab1340b37ea4937e308652d3ecb3c3e929562e16b2be96da21924782a5d
+  full_text_status: verified_download
+  local_material_path: references/paper.pdf
+  bundled: false
+  redistribution: not_verified; do_not_host_or_redistribute
+scope:
+  target_dut: 复现 DBSC-E 动态偏置比较器（非 DBSC-S），包含动态偏置前置级、自时钟再生锁存与复位。
+  design_stage: pre_layout
+  design_artifact: transistor_level_netlist_plus_necessary_digital_control
+  excluded:
+  - layout
+  - schematic_rendering
+  - GDS
+  - DRC
+  - LVS
+  - PEX
+  - post_layout
+  - silicon_measurement
+  - tapeout
+  requirements:
+  - DBSC-S 为独立扩展，不混用其指标；CTAIL 为 MOM 电容。
+environment:
+  foundry: null
+  node_nm: 65
+  process_variant: 65-nm CMOS; CTAIL MOM capacitor；具体工艺 flavor 未列
+  simulator: any_compatible_licensed_local_simulator
+  stage: pre_layout
+  require_legal_local_PDK: true
+  missing_or_different_process: BLOCKED or separate explicitly labeled exploration; never claim same-process reproduction
+interfaces:
+  status: proposed_confirm_with_paper
+  ports:
+  - vdd
+  - vss
+  - inp
+  - inn
+  - clk
+  - outp
+  - outn
+conditions:
+- id: nominal
+  description: 比较器名义工作点及功能检查
+  source: early-access pp.4–5, Fig.4；p.9 §V
+  label: 标称工作点
+  parameters:
+  - id: VDD_V
+    label: VDD
+    status: specified
+    unit: V
+    value: 1.2
+  - id: VCM_V
+    label: VCM
+    status: specified
+    unit: V
+    value: 0.6
+  - id: clock_MHz
+    label: clock
+    status: specified
+    unit: MHz
+    value: 500
+  - id: differential_input_mV
+    label: differential input
+    status: specified
+    unit: mV
+    value: 10
+  - id: CTAIL_fF
+    label: CTAIL
+    status: specified
+    unit: fF
+    value: 75
+- id: noise
+  description: 差分输入概率分布拟合 RMS 输入参考噪声
+  source: early-access p.9 §V.A, Fig.11–13
+  label: 噪声
+  parameters:
+  - id: VDD_V
+    label: VDD
+    status: specified
+    unit: V
+    value: 1.2
+  - id: VCM_V
+    label: VCM
+    status: specified
+    unit: V
+    value: 0.6
+  - id: clock_MHz
+    label: clock
+    status: specified
+    unit: MHz
+    value: 500
+  - id: repeated_decisions_reference
+    label: repeated decisions reference
+    status: specified
+    value: 100000
+  - id: differential_sweep
+    label: differential sweep
+    status: specified
+    value: 静态差分小步长扫描；论文未规定精确步长
+  notes:
+  - label: record unresolved
+    text: 独立统计亚稳态及未决结果
+    status: specified
+- id: delay
+  description: 静态差分输入近噪声门限的比较延迟
+  source: early-access pp.9–10 §V.B, Fig.14
+  label: 延迟
+  parameters:
+  - id: VDD_V
+    label: VDD
+    status: specified
+    unit: V
+    value: 1.2
+  - id: VCM_V
+    label: VCM
+    status: specified
+    unit: V
+    value: 0.6
+  - id: clock_MHz
+    label: clock
+    status: specified
+    unit: MHz
+    value: 500
+  - id: differential_input_mV
+    label: differential input
+    status: specified
+    unit: mV
+    value: 0.5
+  - id: threshold
+    label: threshold
+    status: specified
+    value: 0.5*VDD
+  - id: output_loading
+    label: output loading
+    status: specified
+    value: 按原文或本地拟议负载报告；原版依靠版图寄生与测量去嵌
+- id: energy
+  description: 每次比较能量，输入差分与共模扫描
+  source: early-access pp.11–12 §V.D, Fig.15, Table I
+  label: 能耗
+  parameters:
+  - id: VDD_V
+    label: VDD
+    status: specified
+    unit: V
+    value: 1.2
+  - id: clock_MHz
+    label: clock
+    status: specified
+    unit: MHz
+    value: 500
+  - id: VCM_nominal_V
+    label: VCM nominal
+    status: specified
+    unit: V
+    value: 0.6
+  - id: differential_input_mV
+    label: differential input
+    status: pending
+    unit: mV
+  - id: sweep_delta_mV
+    label: sweep delta
+    status: pending
+    unit: mV
+  notes:
+  - label: source note
+    text: Fig.15 的具体差分采样点和统计量待从原图冻结；比较周期须同时包含比较及复位。
+    status: specified
+metrics:
+- id: decision_correct
+  condition_id: nominal
+  unit: boolean
+  definition: 对正负静态差分分别检查输出极性符号，并确认每个周期先处于有效复位状态、再得到稳定互补判决；不得以初始条件直接写结果。
+  paper_reference:
+    kind: design_target
+    source: early-access p.5 §IV.B Fig.4
+    notes: 论文功能要求；不是测量数值。
+    value: true
+    status: specified
+  acceptance:
+    status: provisional
+    required: false
+    op: ==
+    value: true
+  reporting_required: true
+  label: decision correct
+- id: irn
+  condition_id: noise
+  unit: uV_rms
+  definition: 通过重复随机噪声判决的高端概率—差分输入曲线拟合，标准差作为输入参考 RMS 噪声，单独报告偏置均值。
+  paper_reference:
+    kind: silicon_measured
+    source: early-access p.9 Fig.12; p.12 Table I
+    notes: DBSC-E，320；DBSC-S 的 460 不属于当前 DUT。
+    value: 320
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  source_unit: µV RMS
+  reporting_required: true
+  label: IRN
+- id: irn_postlayout
+  condition_id: noise
+  unit: uV_rms
+  definition: 同一噪声定义，在寄生与负载可比时仅作对照。
+  paper_reference:
+    kind: post_layout_simulation
+    source: early-access p.5 §IV.B
+    notes: 原作者 DBSC-E 后仿 240；不是前仿结果。
+    value: 240
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  source_unit: µV RMS
+  reporting_required: true
+  label: IRN postlayout
+- id: delay_clk_out
+  condition_id: delay
+  unit: ns
+  definition: 从 clk 有效跳变达到半供电到任一有效输出达到半供电的时间差；真实测量采用等延迟参考时钟去嵌。
+  paper_reference:
+    kind: silicon_measured
+    source: early-access pp.9–10 §V.B Fig.14; p.12 Table I
+    notes: DBSC-E Table I 0.51 ns；近 IRN 的 0.5 mV 差分。
+    value: 0.51
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: delay clk out
+- id: energy_per_comp
+  condition_id: energy
+  unit: fJ
+  definition: 积分 DUT 电源功率跨完整比较+复位周期并除以有效判决周期数；明确是否纳入外部时钟驱动/输出缓冲。
+  paper_reference:
+    kind: silicon_measured
+    source: early-access pp.11–12 Fig.15, Table I
+    notes: DBSC-E 表中 37 fJ；具体差分点及测量能耗边界待冻结。
+    value: 37
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: energy per comp
+deliverables:
+  required_roles:
+  - netlist
+  - testbench
+  - measurement_code
+  - raw_evidence
+  - manifest_json
+  - result_json
+  - replay_instructions
+  - design_report
+  agent_generated:
+  - netlist
+  - testbench
+  - measurement_code
+  - replay_instructions
+  - design_report
+  local_only_by_default: true
+review:
+  acceptance_status: pending
+  release_status: not_published
+  blockers:
+  - 晶圆厂和具体 PDK 未公开；65 nm 仅能做节点一致的功能/架构复现，不能宣称原始工艺。
+  - CP、CO 依赖寄生电容；预布局负载与实际互连电容须披露，不能假定为零负载。
+  - 噪声需支持时域噪声统计；普通 DC/AC 噪声不能直接替代动态比较器判决噪声。
+  - Fig.14 板级/封装测量与后仿存在偏差；需明确电源边沿、外部缓冲和测量能耗边界。
+privacy:
+  local_artifacts_only_by_default: true
+  forbid_default_upload:
+  - PDK
+  - license_info
+  - private_netlist
+  - raw_waveforms
+  - full_logs
+  - full_agent_trajectory
+  public_receipt: whitelist_structured_status_after_user_authorization
+  verification_level: L0/L1 local protocol evidence only; independent verification separate

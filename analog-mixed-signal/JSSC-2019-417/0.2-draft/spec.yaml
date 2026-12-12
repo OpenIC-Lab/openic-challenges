@@ -1,0 +1,415 @@
+schema_version: '0.2'
+challenge_id: JSSC-2019-417
+task_version: 0.2-draft
+display_id: JSSC-417
+title: A 10-b 20-MS/s SAR ADC With DAC-Compensated Discrete-Time Reference Driver
+field: analog_mixed_signal
+task_type: analog_frontend_reproduction
+status: draft
+trial_readiness: ready_for_local_trial_after_source_and_environment_check
+difficulty: medium_high
+source:
+  doi: 10.1109/jssc.2018.2873711
+  year: 2019
+  venue: JSSC
+  original_number: '417'
+  doi_url: https://doi.org/10.1109/jssc.2018.2873711
+  full_text_url: https://pure.tue.nl/ws/portalfiles/portal/119669548/08501556.pdf
+  expected_pdf_pages: 12
+  verified_pdf_sha256: 751904f30ed055d6f83adef915aeab67856fbf1493dbffa2506e748881493af2
+  full_text_status: verified_download
+  local_material_path: references/paper.pdf
+  bundled: false
+  redistribution: not_verified; do_not_host_or_redistribute
+scope:
+  target_dut: 复现带离散时间参考驱动器的 10 位差分 SAR ADC，包含冗余转换逻辑、预充电及辅助补偿 DAC。
+  design_stage: pre_layout
+  design_artifact: transistor_level_netlist_plus_necessary_digital_control
+  excluded:
+  - layout
+  - schematic_rendering
+  - GDS
+  - DRC
+  - LVS
+  - PEX
+  - post_layout
+  - silicon_measurement
+  - tapeout
+  requirements:
+  - 保留参考预充电、储能电容以及前三次切换的码相关辅助补偿 DAC；功耗按原论文定义。
+environment:
+  foundry: null
+  node_nm: 65
+  process_variant: 65-nm CMOS (specific foundry not stated)
+  simulator: any_compatible_licensed_local_simulator
+  stage: pre_layout
+  require_legal_local_PDK: true
+  missing_or_different_process: BLOCKED or separate explicitly labeled exploration; never claim same-process reproduction
+interfaces:
+  status: proposed_confirm_with_paper
+  ports:
+  - vdda_1v
+  - vdd_adc_0p8
+  - vss
+  - vref_target
+  - vin_p
+  - vin_n
+  - clk_sample
+  - comp_en
+  - dout[9:0]
+  - data_valid
+conditions:
+- id: nominal
+  description: 10-bit SAR conversion at nominal operating conditions with first-three-step compensation enabled.
+  source: p.423 Sec.III-A; p.425 Sec.IV
+  fs_Hz: 20000000
+  adc_supply_V: 0.8
+  precharger_supply_V: 1.0
+  reference_target_V: 0.8
+  main_dac_unit_fF: 2
+  main_dac_total_CT_pF: 1.0
+  CDEC_CT_ratio: 20
+  auxiliary_dac_total_per_side_fF: 14.2
+  compensation_steps: 3
+  notes: Auxiliary cap values were computed after PEX, not absolute pre-layout physical dimensions. Preserve redundancy
+    and code reconstruction.
+  label: 标称工作点
+  parameters:
+  - id: fs_Hz
+    label: fs
+    status: specified
+    unit: Hz
+    value: 20000000
+  - id: adc_supply_V
+    label: ADC supply
+    status: specified
+    unit: V
+    value: 0.8
+  - id: precharger_supply_V
+    label: precharger supply
+    status: specified
+    unit: V
+    value: 1.0
+  - id: reference_target_V
+    label: reference target
+    status: specified
+    unit: V
+    value: 0.8
+  - id: main_dac_unit_fF
+    label: main DAC unit
+    status: specified
+    unit: fF
+    value: 2
+  - id: main_dac_total_CT_pF
+    label: main DAC total CT
+    status: specified
+    unit: pF
+    value: 1.0
+  - id: CDEC_CT_ratio
+    label: CDEC CT ratio
+    status: specified
+    value: 20
+  - id: auxiliary_dac_total_per_side_fF
+    label: auxiliary DAC total per side
+    status: specified
+    unit: fF
+    value: 14.2
+  - id: compensation_steps
+    label: compensation steps
+    status: specified
+    value: 3
+- id: compensation_comparison
+  description: Compare same circuit with compensation disabled and enabled using matched test conditions at near-Nyquist
+    tone.
+  source: pp.424–425, Table V and Fig.15
+  fs_Hz: 20000000
+  adc_supply_V: 0.8
+  precharger_supply_V: 1.0
+  reference_target_V: 0.8
+  notes: Measured near-Nyquist conditions in Fig.15. Separate simulation benchmark in Table V uses input amplitude
+    0.35 × full scale, 128-point FFT and extracted capacitance, excluding thermal noise and mismatch.
+  label: compensation comparison
+  parameters:
+  - id: fs_Hz
+    label: fs
+    status: specified
+    unit: Hz
+    value: 20000000
+  - id: adc_supply_V
+    label: ADC supply
+    status: specified
+    unit: V
+    value: 0.8
+  - id: precharger_supply_V
+    label: precharger supply
+    status: specified
+    unit: V
+    value: 1.0
+  - id: reference_target_V
+    label: reference target
+    status: specified
+    unit: V
+    value: 0.8
+- id: pex_reference
+  description: Paper comparative circuit simulation; reproduce trend in local front-end but label as unextracted.
+  source: p.424, Section III-D and Table V
+  input_amplitude_fraction_full_scale: 0.35
+  fft_points: 128
+  thermal_noise: false
+  mismatch: false
+  adc_supply_V: 0.8
+  precharger_supply_V: 1.0
+  notes: 'Paper results use extracted information: 128-point FFT. Input tone frequency not reported in Table V;
+    declare local coherent tone for both modes.'
+  label: pex reference
+  parameters:
+  - id: input_amplitude_fraction_full_scale
+    label: input amplitude fraction full scale
+    status: specified
+    value: 0.35
+  - id: fft_points
+    label: FFT points
+    status: specified
+    value: 128
+  - id: thermal_noise
+    label: thermal noise
+    status: specified
+    value: false
+  - id: mismatch
+    label: mismatch
+    status: specified
+    value: false
+  - id: adc_supply_V
+    label: ADC supply
+    status: specified
+    unit: V
+    value: 0.8
+  - id: precharger_supply_V
+    label: precharger supply
+    status: specified
+    unit: V
+    value: 1.0
+- id: supply_interference
+  description: Measure ADC dynamic performance under 4.9-MHz sinusoidal supply disturbance, near-Nyquist input.
+  source: pp.425–426, Fig.19 discussion
+  supply_interference_Hz: 4900000
+  supply_interference_Vpp: 0.02
+  fs_Hz: 20000000
+  notes: Remove external decoupling as specified for this experiment; do not compare with nominal noise-free reference.
+  label: supply interference
+  parameters:
+  - id: supply_interference_Hz
+    label: supply interference
+    status: specified
+    unit: Hz
+    value: 4900000
+  - id: supply_interference_Vpp
+    label: supply interference
+    status: specified
+    unit: Vpp
+    value: 0.02
+  - id: fs_Hz
+    label: fs
+    status: specified
+    unit: Hz
+    value: 20000000
+metrics:
+- id: resolution
+  condition_id: nominal
+  unit: bit
+  definition: Regular binary code width for valid reconstructed SAR conversions.
+  paper_reference:
+    kind: prototype_spec
+    source: p.423, Sec.III-A
+    value: 10
+    notes: Redundant internal decisions and conventional reconstructed output are distinct.
+    status: specified
+  acceptance:
+    status: provisional
+    required: false
+    op: ==
+    value: 10
+  reporting_required: true
+  label: 分辨率
+- id: sampling_rate
+  condition_id: nominal
+  unit: MS/s
+  definition: Valid reconstructed samples per second.
+  paper_reference:
+    kind: prototype_spec
+    source: p.425, Sec.IV
+    value: 20
+    notes: Report measured valid output cadence, not merely applied clock.
+    status: specified
+  acceptance:
+    status: provisional
+    required: false
+    op: '>='
+    value: 20
+  reporting_required: true
+  label: 采样率
+- id: sndr_comp
+  condition_id: compensation_comparison
+  unit: dB
+  definition: Fundamental power divided by summed noise and distortion power with compensation enabled.
+  paper_reference:
+    kind: silicon_measured
+    source: p.425 Fig.15 and text
+    value: 56.8
+    notes: Disabled 54.4 dB. This is post-fabrication near-Nyquist measurement.
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: SNDR comp
+- id: sfdr_comp
+  condition_id: compensation_comparison
+  unit: dB
+  definition: Fundamental-to-largest-spur ratio, compensation enabled.
+  paper_reference:
+    kind: silicon_measured
+    source: p.425 Fig.15 and text
+    value: 72.4
+    notes: Disabled 58.9 dB. Silicon comparison only.
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: SFDR comp
+- id: delta_sndr_relative
+  condition_id: pex_reference
+  unit: dB
+  definition: SNDR(compensation enabled) − SNDR(compensation disabled), same stimulus, models, sampling and FFT
+    conventions.
+  paper_reference:
+    kind: post_layout_simulation
+    source: p.424 Table V
+    value: 3.3
+    notes: 'Extracted simulations: 57.5 vs 54.2 dB. Pre-layout absolute value not directly comparable.'
+    status: specified
+  acceptance:
+    status: provisional
+    required: false
+    op: '>'
+    value: 0
+  reporting_required: true
+  label: delta SNDR relative
+- id: delta_sfdr_relative
+  condition_id: pex_reference
+  unit: dB
+  definition: SFDR(compensation enabled) − SFDR(compensation disabled), matched output record and FFT.
+  paper_reference:
+    kind: post_layout_simulation
+    source: p.424 Table V
+    value: 5.8
+    notes: Extracted simulation 63.8 vs 58.0 dB. Behavioral case separately 67.1 vs 58.7. Pre-layout target only
+      requires direction.
+    status: specified
+  acceptance:
+    status: provisional
+    required: false
+    op: '>'
+    value: 0
+  reporting_required: true
+  label: delta SFDR relative
+- id: adc_core_power
+  condition_id: nominal
+  unit: uW
+  definition: Average DUT supply power for SAR ADC core, separately from reference pre-charger/driver supply.
+  paper_reference:
+    kind: silicon_measured
+    source: p.417 Abstract; p.425 Fig.18
+    value: 133.1
+    notes: Exclude discrete-time reference from this boundary, include comparator, digital logic and core.
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: ADC core power
+- id: reference_driver_power
+  condition_id: nominal
+  unit: uW
+  definition: Average additional supply power attributable to discrete-time reference driver and compensation.
+  paper_reference:
+    kind: silicon_measured
+    source: p.417 Abstract; p.425 Fig.18
+    value: 17.2
+    notes: With compensation; 14.0 uW without. Do not double count power from shared supply.
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: reference driver power
+- id: sndr_drop_interference
+  condition_id: supply_interference
+  unit: dB
+  definition: SNDR(no imposed disturbance) − SNDR(with disturbance), same near-Nyquist input and compensation mode.
+  paper_reference:
+    kind: silicon_measured
+    source: p.426 text and Fig.19 p.425
+    value: 1.8
+    notes: Paper reports <1.8 dB for 20 mVpp with discrete-time driver; define exact mode.
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: SNDR drop interference
+- id: sfdr_drop_interference
+  condition_id: supply_interference
+  unit: dB
+  definition: SFDR(no imposed disturbance) − SFDR(with disturbance).
+  paper_reference:
+    kind: silicon_measured
+    source: p.426 text and Fig.19 p.425
+    value: 1.9
+    notes: Paper reports <1.9 dB; silicon fixture and regulator rejection differ pre-layout.
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: SFDR drop interference
+deliverables:
+  required_roles:
+  - netlist
+  - testbench
+  - measurement_code
+  - raw_evidence
+  - manifest_json
+  - result_json
+  - replay_instructions
+  - design_report
+  agent_generated:
+  - netlist
+  - testbench
+  - measurement_code
+  - replay_instructions
+  - design_report
+  local_only_by_default: true
+review:
+  acceptance_status: pending
+  release_status: not_published
+  blockers:
+  - The compensation capacitances are designed from extracted parasitics; equivalent local schematic caps must be
+    transparently declared and rederived for available PDK.
+  - Exact foundry and process models are unspecified. The SAR core comparator, S&H, logic and bias may need independent
+    reconstruction from cited references.
+  - Tone amplitude/phase and FFT details differ between silicon and Table V simulation; no thermal noise and mismatch
+    for Table V.
+  - Do not bypass on-chip driver with ideal stiff VREF in active mode, or compensate digitally post hoc.
+privacy:
+  local_artifacts_only_by_default: true
+  forbid_default_upload:
+  - PDK
+  - license_info
+  - private_netlist
+  - raw_waveforms
+  - full_logs
+  - full_agent_trajectory
+  public_receipt: whitelist_structured_status_after_user_authorization
+  verification_level: L0/L1 local protocol evidence only; independent verification separate

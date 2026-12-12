@@ -1,0 +1,354 @@
+schema_version: '0.2'
+challenge_id: VLSI-2019-C7-4
+task_version: 0.2-draft
+display_id: VLSI-C7-4
+title: A 0.2 - 8 MS/s 10b flexible SAR ADC Achieving 0.35 - 2.5 fJ/Conv-Step and Using Self-Quenched Dynamic Bias
+  Comparator
+field: analog_mixed_signal
+task_type: analog_frontend_reproduction
+status: draft
+trial_readiness: ready_for_local_trial_after_source_and_environment_check
+difficulty: intermediate/advanced
+source:
+  doi: 10.23919/vlsic.2019.8778093
+  year: 2019
+  venue: VLSI
+  original_number: C7-4
+  doi_url: https://doi.org/10.23919/VLSIC.2019.8778093
+  full_text_url: https://ris.utwente.nl/ws/files/134703099/Bindra_VLSI_2019.pdf
+  expected_pdf_pages: 2
+  verified_pdf_sha256: 8caf8721f916a4e8c2351e01b0f4d673c12bde09869a40f7eb2ef0c893a84daa
+  full_text_status: verified_download
+  local_material_path: references/paper.pdf
+  bundled: false
+  redistribution: not_verified; do_not_host_or_redistribute
+scope:
+  target_dut: 复现 10 位差分异步 SAR ADC，包含分裂 monotonic DAC、自熄动态偏置比较器与异步控制。
+  design_stage: pre_layout
+  design_artifact: transistor_level_netlist_plus_necessary_digital_control
+  excluded:
+  - layout
+  - schematic_rendering
+  - GDS
+  - DRC
+  - LVS
+  - PEX
+  - post_layout
+  - silicon_measurement
+  - tapeout
+  requirements:
+  - 保留输入交换、比较器隔离/输出交换、175 fF 单端分裂 DAC、自熄动态偏置、异步自触发延时、位决定和寄存器。内部控制计入功耗。
+environment:
+  foundry: null
+  node_nm: 65
+  process_variant: 65 nm CMOS; HVT devices for asynchronous control logic
+  simulator: any_compatible_licensed_local_simulator
+  stage: pre_layout
+  require_legal_local_PDK: true
+  missing_or_different_process: BLOCKED or separate explicitly labeled exploration; never claim same-process reproduction
+interfaces:
+  status: proposed_confirm_with_paper
+  ports:
+  - vdd
+  - vss
+  - vinp
+  - vinn
+  - clkin
+  - dout[9:0]
+  - data_valid（拟议观测端；不得改变原逻辑）
+conditions:
+- id: low_speed
+  description: 低供电、低速端点
+  source: local PDF pp.1–2, Fig.1–2、Fig.4/6/7、Table1
+  label: 低速端点
+  parameters:
+  - id: VDD_V
+    label: VDD
+    status: specified
+    unit: V
+    value: 0.7
+  - id: fs_MSps
+    label: fs
+    status: specified
+    unit: MS/s
+    value: 0.2
+  - id: resolution_bits
+    label: resolution
+    status: specified
+    unit: bit
+    value: 10
+  - id: single_ended_CS_fF
+    label: single ended CS
+    status: specified
+    unit: fF
+    value: 175
+  - id: stimulus
+    label: stimulus
+    status: pending
+    note: 近Nyquist正弦用于FFT；具体输入幅值、相干bin及FFT样本数未在正文披露，待冻结。
+  - id: full_scale
+    label: full scale
+    status: specified
+    value: 文中以 FSIR=VDD 作分析，单端采样各半FSIR；实际测试整幅条件需核查原图。
+  - id: calibration
+    label: calibration
+    status: specified
+    value: 无
+- id: high_speed
+  description: 高供电、高速端点
+  source: local PDF pp.1–2 Fig.4–7, Table1
+  label: 高速端点
+  parameters:
+  - id: VDD_V
+    label: VDD
+    status: specified
+    unit: V
+    value: 1.3
+  - id: fs_MSps
+    label: fs
+    status: specified
+    unit: MS/s
+    value: 8
+  - id: resolution_bits
+    label: resolution
+    status: specified
+    unit: bit
+    value: 10
+  - id: single_ended_CS_fF
+    label: single ended CS
+    status: specified
+    unit: fF
+    value: 175
+  - id: stimulus
+    label: stimulus
+    status: pending
+    note: 近Nyquist正弦及线性测试；幅值/FFT条件待冻结。
+  - id: calibration
+    label: calibration
+    status: specified
+    value: 无
+- id: range
+  description: 宽电源可重配性（仅参考已报告匹配端点）
+  source: local PDF p.1 Abstract, p.2 Fig.5/7, Table1
+  label: 工作范围
+  parameters:
+  - id: VDD_range_V
+    label: VDD range
+    status: specified
+    unit: V
+    value:
+    - 0.7
+    - 1.3
+  - id: fs_range_MSps
+    label: fs range
+    status: specified
+    unit: MS/s
+    value:
+    - 0.2
+    - 8
+  - id: resolution_bits
+    label: resolution
+    status: specified
+    unit: bit
+    value: 10
+  - id: calibration
+    label: calibration
+    status: specified
+    value: 无；不得套用其他工作4次平均FFT或前景校准
+  notes:
+  - label: source note
+    text: 两个端点分别成对，不能任意组合0.7V与8MS/s；中间速率按Fig.5/预先冻结条件验证。
+    status: specified
+metrics:
+- id: resolution
+  condition_id: range
+  unit: bit
+  definition: ADC 数字输出宽度为 10 bits；功能验证输出随差分输入变化、有效数据完整且无软件事后修复。
+  paper_reference:
+    kind: design_target
+    source: local PDF Fig.2, Table1
+    notes: 本项为位宽规格，≠ ENOB。
+    value: 10
+    status: specified
+  acceptance:
+    status: provisional
+    required: false
+    op: ==
+    value: 10
+  reporting_required: true
+  label: 分辨率
+- id: enob
+  condition_id: range
+  unit: bit
+  definition: 从原始输出数据计算 SNDR，满幅正弦惯例 ENOB=(SNDR-1.76)/6.02；非满幅条件须独立说明。
+  paper_reference:
+    kind: silicon_measured
+    source: local PDF p.2 Fig.7 Table1
+    notes: 报告 ENOB 的全范围极值 9.07–9.3 bit，未明确最小/最大值分别在哪个输入频点；不能将两个数固定分配端点。
+    range:
+    - 9.07
+    - 9.3
+    status: pending
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: ENOB
+- id: sfdr
+  condition_id: range
+  unit: dBc
+  definition: 每个验证频点基波与最大非直流杂散之差；单独报告最大值及最小值。
+  paper_reference:
+    kind: silicon_measured
+    source: local PDF pp.1–2 Abstract/Fig.6–7
+    notes: 论文宣称 >66 dB；Fig.6 端点杂散约67 dB和66 dB，图值有取整。
+    value: 66
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: SFDR
+- id: inl_low
+  condition_id: low_speed
+  unit: LSB
+  definition: 完整有效代码区间最大绝对静态 INL；注明端点法/最佳拟合，不得用校准后代码替代。
+  paper_reference:
+    kind: silicon_measured
+    source: local PDF p.2 Fig.4(a)
+    notes: 峰值 1 LSB，0.7V、200kS/s。
+    value: 1
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: INL low
+- id: dnl_low
+  condition_id: low_speed
+  unit: LSB
+  definition: 完整有效码最大绝对 DNL，记录缺码及统计方法。
+  paper_reference:
+    kind: silicon_measured
+    source: local PDF p.2 Fig.4(a)
+    notes: 峰值0.8 LSB。
+    value: 0.8
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: DNL low
+- id: inl_high
+  condition_id: high_speed
+  unit: LSB
+  definition: 完整有效码区间最大绝对静态 INL。
+  paper_reference:
+    kind: silicon_measured
+    source: local PDF p.2 Fig.4(b)
+    notes: 峰值1.1 LSB，1.3V、8MS/s。
+    value: 1.1
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: INL high
+- id: dnl_high
+  condition_id: high_speed
+  unit: LSB
+  definition: 完整有效码最大绝对 DNL。
+  paper_reference:
+    kind: silicon_measured
+    source: local PDF p.2 Fig.4(b)
+    notes: 峰值0.5 LSB。
+    value: 0.5
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: DNL high
+- id: energy_low
+  condition_id: low_speed
+  unit: pJ/conversion
+  definition: 总 DUT 电源稳态平均功率除实际有效转换率；报告全部内部 DAC、比较器、逻辑、参考开关的耗能范围及外源驱动是否排除。
+  paper_reference:
+    kind: silicon_measured
+    source: local PDF p.2 Table1
+    notes: 0.19 pJ@0.7V、最大采样率。
+    value: 0.19
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: energy low
+- id: energy_high
+  condition_id: high_speed
+  unit: pJ/conversion
+  definition: 同上，完整有效转换的平均能耗。
+  paper_reference:
+    kind: silicon_measured
+    source: local PDF p.2 Table1
+    notes: 1.6 pJ@1.3V。
+    value: 1.6
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: energy high
+- id: fom_walden
+  condition_id: range
+  unit: fJ/conv-step
+  definition: 单位一致地用 P/(fs × 2^ENOB)（能耗/2^ENOB）计算；不得把不同条件的能耗与 ENOB 混合。
+  paper_reference:
+    kind: silicon_measured
+    source: local PDF p.1 abstract, p.2 Fig.5, Table1
+    notes: 0.35–2.5 fJ/conv-step，最低在0.7V。
+    range:
+    - 0.35
+    - 2.5
+    status: pending
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: Walden FoM
+deliverables:
+  required_roles:
+  - netlist
+  - testbench
+  - measurement_code
+  - raw_evidence
+  - manifest_json
+  - result_json
+  - replay_instructions
+  - design_report
+  agent_generated:
+  - netlist
+  - testbench
+  - measurement_code
+  - replay_instructions
+  - design_report
+  local_only_by_default: true
+review:
+  acceptance_status: pending
+  release_status: not_published
+  blockers:
+  - 两页会议论文给出系统级架构和局部电路，但并未完整披露每个开关/延时/控制逻辑器件尺寸、外部时钟/参考源细节；Agent 必须记录重建假设。
+  - 需要 65 nm PDK 中的真实电容与 HVT 逻辑模型、热噪声/失配支持；准确功耗和高频性能强依赖寄生。
+  - FFT 输入幅值、相干采样 bin、记录点数、INL/DNL定义和满量程不得默默假设为作者条件；冻结统一测试再定义数值阈值。
+  - 不得把输入驱动能耗、校准方法或前后端实物面积混入前仿口径。
+privacy:
+  local_artifacts_only_by_default: true
+  forbid_default_upload:
+  - PDK
+  - license_info
+  - private_netlist
+  - raw_waveforms
+  - full_logs
+  - full_agent_trajectory
+  public_receipt: whitelist_structured_status_after_user_authorization
+  verification_level: L0/L1 local protocol evidence only; independent verification separate

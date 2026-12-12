@@ -1,0 +1,536 @@
+schema_version: '0.2'
+challenge_id: TCAS-I-2017-1308
+task_version: 0.2-draft
+display_id: TCAS-I-1308
+title: A Sub-1 ppm/°C Precision Bandgap Reference With Adjusted-Temperature-Curvature Compensation
+field: analog_mixed_signal
+task_type: analog_frontend_reproduction
+status: draft
+trial_readiness: ready_for_local_trial_after_source_and_environment_check
+difficulty: 基础-进阶
+source:
+  doi: 10.1109/tcsi.2017.2658186
+  year: 2017
+  venue: TCAS-I
+  original_number: '1308'
+  doi_url: https://doi.org/10.1109/tcsi.2017.2658186
+  full_text_url: null
+  expected_pdf_pages: 10
+  verified_pdf_sha256: ba9074991f234d9dcbd404c4aa3027e9f34a4619ea13a93d61bde846d90cc083
+  full_text_status: verified_user_supplied
+  local_material_path: references/paper.pdf
+  bundled: false
+  redistribution: not_verified; do_not_host_or_redistribute
+scope:
+  target_dut: 复现 180 nm CMOS 亚 1 V 带隙基准及其调整温度曲率（ATC）补偿，重点为 Fig. 8 的完整电路。
+  design_stage: pre_layout
+  design_artifact: transistor_level_netlist_plus_necessary_digital_control
+  excluded:
+  - layout
+  - schematic_rendering
+  - GDS
+  - DRC
+  - LVS
+  - PEX
+  - post_layout
+  - silicon_measurement
+  - tapeout
+  requirements:
+  - 基于 Fig. 3、Fig. 5、Fig. 8 和 Table I，使用实际器件及两级运放实现带隙基准、PTAT/CTAT 电流产生及分段 ATC 补偿；允许器件尺寸与偏置调整。
+  - 比较凹形曲率与凸形曲率的无补偿和有补偿结果；Fig. 8 为主要设计对象，Fig. 3/5 为凸形补偿的对照。
+  - 原论文未采用修调电阻或晶体管修调开关（p.1315）；不得依赖逐温点手动修调来获得温度系数；报告电路启动及稳态偏置。
+  - 仅开展晶体管级前仿。原文 Fig. 4/6/7/9 是后仿结果，Fig. 12–15 是硅片实测；均单独标明比较口径，不混同前仿结果或承诺实测。
+environment:
+  foundry: TSMC
+  node_nm: 180
+  process_variant: 0.18 µm 1P6M CMOS
+  simulator: any_compatible_licensed_local_simulator
+  stage: pre_layout
+  require_legal_local_PDK: true
+  missing_or_different_process: BLOCKED or separate explicitly labeled exploration; never claim same-process reproduction
+interfaces:
+  status: proposed_from_paper_fig8
+  ports:
+  - vdd
+  - vss
+  - vref
+conditions:
+- id: nominal
+  label: 标称工作点
+  description: 在1.8 V供电、27 °C下测量稳态VREF。
+  source: p.1315 Fig.13(b); p.1316 Conclusion
+  parameters:
+  - &id001
+    id: supply_V
+    label: 电源
+    status: specified
+    unit: V
+    value: 1.8
+  - id: temperature_C
+    label: 温度
+    status: specified
+    unit: °C
+    value: 27
+  - id: load
+    label: 负载
+    status: pending
+- id: current
+  label: 静态电流
+  description: 1.8 V供电时 DUT 总稳态电流。
+  source: p.1315 Table II; p.1316 Conclusion
+  parameters:
+  - *id001
+  - id: temperature_C
+    label: 温度
+    status: pending
+  - id: load
+    label: 负载
+    status: pending
+- id: thermal
+  label: 硅片温度扫描参考
+  description: 对同一设计的各温点输出、温度系数和样本离散性进行前仿比较。
+  source: p.1314–1315 Fig.12; p.1315 Table II
+  parameters:
+  - *id001
+  - id: temperature_C
+    label: 温度
+    status: specified
+    unit: °C
+    value:
+      start: -40
+      stop: 140
+  - id: temperature_step_C
+    label: 温度步进
+    status: specified
+    unit: °C
+    value: 20
+  - id: measurement_dwell_min
+    label: 硅片测量驻留时间
+    status: specified
+    unit: min
+    value: 10
+  - id: silicon_sample_count
+    label: 实测样本数（原文）
+    status: specified
+    value: 8
+  - id: load
+    label: 负载
+    status: pending
+- id: supply_sweep
+  label: 电源扫描
+  description: 记录各供电点充分稳定后的 VREF；在线性稳压工作区间计算线性调整率。
+  source: p.1315 Fig.13–14; p.1316 Conclusion
+  parameters:
+  - id: supply_V
+    label: 电源扫描范围
+    status: specified
+    unit: V
+    value:
+      start: 1
+      stop: 1.8
+  - id: supply_step_V
+    label: 步进
+    status: specified
+    unit: V
+    value: 0.1
+  - id: line_regulation_range_V
+    label: 线性调整率评估范围
+    status: specified
+    unit: V
+    value:
+      start: 1.3
+      stop: 1.8
+  - id: temperature_C
+    label: 温度
+    status: specified
+    unit: °C
+    value: 27
+    note: Fig.13 的 27°C 明示；Fig.14 紧接该组实验，是否同温未再次声明。
+  - id: load
+    label: 负载
+    status: pending
+- id: concave
+  label: 凹形曲率补偿
+  description: 按 Fig. 8/9 比较凹形基线及补偿后温度曲线，核对低、中、高温补偿作用。
+  source: p.1312–1314 Fig.7–9; Table I
+  parameters:
+  - id: temperature_C
+    label: 温度
+    status: specified
+    unit: °C
+    value:
+      start: -40
+      stop: 140
+  - id: temperature_breakpoints_C
+    label: 分段参考转折点
+    status: specified
+    unit: °C
+    value:
+    - 0
+    - 75
+  - id: supply_V
+    label: 电源
+    status: pending
+    unit: V
+  - id: process_corner
+    label: 工艺角
+    status: pending
+  - id: load
+    label: 负载
+    status: pending
+- id: convex
+  label: 凸形曲率补偿
+  description: 按 Fig. 3/5/6 比较凸形基线及补偿后温度曲线。
+  source: p.1310–1312 Fig.3–6; Table I
+  parameters:
+  - id: temperature_C
+    label: 温度
+    status: specified
+    unit: °C
+    value:
+      start: -40
+      stop: 140
+  - id: temperature_breakpoints_C
+    label: 分段参考转折点
+    status: specified
+    unit: °C
+    value:
+    - 5
+    - 70
+  - id: supply_V
+    label: 电源
+    status: pending
+    unit: V
+  - id: process_corner
+    label: 工艺角
+    status: pending
+  - id: load
+    label: 负载
+    status: pending
+- id: monte_carlo
+  label: 统计仿真
+  description: 考查工艺与失配变异对输出温度曲线的影响，记录样本曲线与统计偏差。
+  source: p.1314 Fig.10
+  parameters:
+  - id: temperature_C
+    label: 温度
+    status: specified
+    unit: °C
+    value:
+      start: -40
+      stop: 140
+  - id: iterations
+    label: 迭代次数
+    status: specified
+    value: 100
+  - id: variation_types
+    label: 统计变异类型
+    status: specified
+    value: 工艺与失配
+  - id: supply_V
+    label: 电源
+    status: pending
+    unit: V
+  - id: model_distribution
+    label: 统计模型分布
+    status: pending
+  - id: load
+    label: 负载
+    status: pending
+- id: noise
+  label: 输出噪声
+  description: 比较无输出附加电容条件下的电压噪声谱。
+  source: p.1315 Fig.15; p.1316 Experimental results
+  parameters:
+  - id: frequency_Hz
+    label: 频率
+    status: specified
+    unit: Hz
+    value:
+      start: 1
+      stop: 200000
+  - id: output_capacitor
+    label: 附加输出电容
+    status: specified
+    value: 无
+  - id: temperature
+    label: 温度
+    status: specified
+    value: 室温
+  - id: supply_V
+    label: 电源
+    status: pending
+    unit: V
+  - id: instrument
+    label: 测量仪器
+    status: specified
+    value: R&S FSW8
+  - id: rbw_Hz
+    label: 频谱分辨率带宽
+    status: pending
+    unit: Hz
+metrics:
+- id: vref
+  condition_id: nominal
+  label: 参考电压
+  unit: V
+  definition: 记录稳态参考电压。
+  paper_reference:
+    kind: silicon_measured
+    value: 0.5471
+    source: p.1315 Fig.13(b)
+    status: specified
+    notes: Fig.13(b) 为 547.1 mV，摘要和 Table II 为 547 mV（舍入）。
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+- id: quiescent_current
+  condition_id: current
+  label: 静态电流 (IQ)
+  unit: uA
+  definition: 所有必要供电与偏置支路的总稳态电流。
+  paper_reference:
+    kind: silicon_measured
+    value: 28
+    source: p.1315 Table II; p.1316 Conclusion
+    status: specified
+    notes: 作者报告1.8 V供电时最大电流；具体温度及负载未给出。
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+- id: tc
+  condition_id: thermal
+  label: 温度系数 (TC)
+  unit: ppm/degC
+  definition: 保存完整温度扫描曲线，对各样本计算全区间峰峰漂移除以参考电压和温跨；明确归一化分母（原文未明确计算式），区别单次名义仿真与统计分布。
+  paper_reference:
+    kind: silicon_measured
+    value:
+      min: 1.67
+      max: 10.55
+      samples: 8
+    source: p.1315 Fig.12; p.1315 Table II
+    status: specified
+    notes: 八片硅片最优1.67 ppm/°C、最差10.55 ppm/°C，不是后仿亚1 ppm/°C。
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+- id: thermal_span_samples
+  condition_id: thermal
+  label: 八片样本总体输出范围
+  unit: mV
+  definition: 记录各样本在所有温点的绝对输出范围，区分样本间散布与单条曲线的峰峰漂移。
+  paper_reference:
+    kind: silicon_measured
+    value:
+      min: 545.7
+      max: 549.1
+    source: p.1314 Fig.12
+    status: specified
+    notes: 图标注总体范围 3.4 mV；不是单条曲线温漂。
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+- id: vref_1p3
+  condition_id: supply_sweep
+  label: VREF @ 1.3 V
+  unit: V
+  definition: 扫描电源至1.3 V时读取稳态输出。
+  paper_reference:
+    kind: silicon_measured
+    value: 0.5475
+    source: p.1315 Fig.13(a), Fig.14
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+- id: line_delta
+  condition_id: supply_sweep
+  label: 1.3–1.8 V 输出变化
+  unit: mV
+  definition: 比较两端点稳态输出绝对差并记录全区间峰峰值。
+  paper_reference:
+    kind: silicon_measured
+    value: 0.4
+    source: p.1315 Fig.14 & associated text
+    status: specified
+    notes: 文中明确0.5 V供电变化引起0.4 mV输出变化。
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+- id: line_regulation
+  condition_id: supply_sweep
+  label: 线性调整率
+  unit: '%/V'
+  definition: 用供电评估区间的稳态输出峰峰变化除以参考电压与供电跨度，再乘100%；同步报告端点值及计算式。
+  paper_reference:
+    kind: silicon_measured
+    value:
+      op: <
+      value: 0.08
+    source: p.1315 Fig.14 & Table II
+    status: specified
+    notes: 论文报<0.08 %/V，但按0.4 mV / 547 mV / 0.5 V计算约0.146 %/V；不可将两者直接视作等价或冻结验收门槛。
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+- id: tc_concave_baseline
+  condition_id: concave
+  label: 无补偿温度系数
+  unit: ppm/degC
+  definition: 报告关闭补偿支路的基线全温度系数。
+  paper_reference:
+    kind: post_layout_simulation
+    value: 1.35
+    source: p.1312 Fig.7(c); p.1313 Fig.9(c)
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+- id: tc_concave_atc
+  condition_id: concave
+  label: ATC 后温度系数
+  unit: ppm/degC
+  definition: 报告启用补偿的全温度系数，记录所采用归一化分母。
+  paper_reference:
+    kind: post_layout_simulation
+    value: 0.122
+    source: p.1313–1314 Fig.9(c)
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+- id: concave_delta_v
+  condition_id: concave
+  label: ATC 后全温压差
+  unit: mV
+  definition: 报告补偿后−40到140°C的输出峰峰值。
+  paper_reference:
+    kind: post_layout_simulation
+    value: 0.022
+    source: p.1313–1314 Fig.9(c)
+    status: specified
+    notes: 图示范围539.881–539.903 mV。
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+- id: tc_convex_baseline
+  condition_id: convex
+  label: 无补偿温度系数
+  unit: ppm/degC
+  definition: 报告关闭补偿支路的基线全温度系数。
+  paper_reference:
+    kind: post_layout_simulation
+    value: 1.483
+    source: p.1312 Fig.6(c)
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+- id: tc_convex_atc
+  condition_id: convex
+  label: ATC 后温度系数
+  unit: ppm/degC
+  definition: 报告启用补偿的全温度系数，记录归一化分母和温跨。
+  paper_reference:
+    kind: post_layout_simulation
+    value: 0.2
+    source: p.1312 Fig.6(c)
+    status: specified
+    notes: 原文同时报告0.036mV峰峰值；按常见全温归一化式约0.368ppm/°C，保留原文分别比较，验收未冻结。
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+- id: convex_delta_v
+  condition_id: convex
+  label: ATC 后全温压差
+  unit: mV
+  definition: 报告补偿后−40到140°C输出峰峰值。
+  paper_reference:
+    kind: post_layout_simulation
+    value: 0.036
+    source: p.1312 Fig.6(c)
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+- id: mc_vref_reported
+  condition_id: monte_carlo
+  label: 论文报告的统计输出电压
+  unit: mV
+  definition: 输出所有样本温度曲线、极值及明确的统计条件；不得把文中所列范围认作全部温点的总体极值。
+  paper_reference:
+    kind: author_simulation
+    value:
+      min: 539.626
+      max: 539.945
+    source: p.1314 Fig.10 & associated text
+    status: specified
+    notes: 原文正文所列worst case范围，图内另标540.169 mV，统计口径未明，报告但不作阈值。
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+- id: noise_peak
+  condition_id: noise
+  label: 噪声谱峰值 @ 700 Hz
+  unit: nV
+  definition: 输出噪声谱，标注频点、谱量类型与带宽；若仿真只能输出谱密度且实测RBW不详，明确不可直接比较。
+  paper_reference:
+    kind: silicon_measured
+    value: 356.5
+    source: p.1315 Fig.15; p.1316 Experimental results
+    status: specified
+    notes: 作者以nV报告频谱幅度，不是nV/√Hz；供电与RBW未说明。
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+deliverables:
+  required_roles:
+  - netlist
+  - testbench
+  - measurement_code
+  - raw_evidence
+  - manifest_json
+  - result_json
+  - replay_instructions
+  - design_report
+  agent_generated:
+  - netlist
+  - testbench
+  - measurement_code
+  - replay_instructions
+  - design_report
+  local_only_by_default: true
+review:
+  acceptance_status: pending
+  release_status: not_published
+  blockers:
+  - 本地试跑需核对合法 TSMC 180 nm PDK 的 PNP BJT、MOS 与电阻模型及可用统计模型。
+  - 原文后仿和实测与本任务前仿不能直接等同；部分工况与统计定义缺失，且线性调整率、凸形TC的图文数值存在口径不一致。
+  - 正式验收阈值尚未冻结。
+privacy:
+  local_artifacts_only_by_default: true
+  forbid_default_upload:
+  - PDK
+  - license_info
+  - private_netlist
+  - raw_waveforms
+  - full_logs
+  - full_agent_trajectory
+  public_receipt: whitelist_structured_status_after_user_authorization
+  verification_level: L0/L1 local protocol evidence only; independent verification separate

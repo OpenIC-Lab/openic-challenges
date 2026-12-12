@@ -1,0 +1,366 @@
+schema_version: '0.2'
+challenge_id: JSSC-2018-1115
+task_version: 0.2-draft
+display_id: JSSC-1115
+title: A Capacitively Degenerated 100-dB Linear 20–150 MS/s Dynamic Amplifier
+field: analog_mixed_signal
+task_type: analog_frontend_reproduction
+status: draft
+trial_readiness: ready_for_local_trial_after_source_and_environment_check
+difficulty: high
+source:
+  doi: 10.1109/jssc.2017.2778277
+  year: 2018
+  venue: JSSC
+  original_number: '1115'
+  doi_url: https://doi.org/10.1109/jssc.2017.2778277
+  full_text_url: https://repository.tudelft.nl/file/File_240e219e-2101-4e65-9b07-d3df01e75d3e
+  expected_pdf_pages: 14
+  verified_pdf_sha256: 35ed4acafd7ec654c0dd3468819f8bb9f3252a0b51dad4a97d71e3693281c9fb
+  full_text_status: verified_download
+  local_material_path: references/paper.pdf
+  bundled: false
+  redistribution: not_verified; do_not_host_or_redistribute
+scope:
+  target_dut: 复现采用电容退化与交叉耦合退化电容的差分动态残差放大器，包含采样、可编程偏置及复位时序。
+  design_stage: pre_layout
+  design_artifact: transistor_level_netlist_plus_necessary_digital_control
+  excluded:
+  - layout
+  - schematic_rendering
+  - GDS
+  - DRC
+  - LVS
+  - PEX
+  - post_layout
+  - silicon_measurement
+  - tapeout
+  requirements:
+  - 保留分裂输入电容、自举采样开关、可编程偏置、输出负载复位和采样时序。
+environment:
+  foundry: null
+  node_nm: 28
+  process_variant: 28-nm digital CMOS
+  simulator: any_compatible_licensed_local_simulator
+  stage: pre_layout
+  require_legal_local_PDK: true
+  missing_or_different_process: BLOCKED or separate explicitly labeled exploration; never claim same-process reproduction
+interfaces:
+  status: proposed_confirm_with_paper
+  ports:
+  - vdd
+  - vss
+  - vin_p
+  - vin_n
+  - vout_p
+  - vout_n
+  - clk_sample
+  - clk_amplify
+  - clk_reset
+  - bias_control
+  - vcm
+conditions:
+- id: nominal
+  description: Nominal 43-MS/s, 100 mVpp differential target with approximately 4× differential gain.
+  source: pp.1120–1123, Section V and Table I
+  fs_Hz: 43000000
+  supply_V: 1.0
+  input_diff_Vpp: 0.1
+  target_voltage_gain: 4
+  load_capacitance_pF: 7.6
+  degeneration_capacitance_pF: 30
+  notes: Load and degeneration reported in Section IV-A/Table I; use load connection per Fig.8. Bias trim at nominal
+    operating point allowed.
+  label: 标称工作点
+  parameters:
+  - id: fs_Hz
+    label: fs
+    status: specified
+    unit: Hz
+    value: 43000000
+  - id: supply_V
+    label: 电源
+    status: specified
+    unit: V
+    value: 1.0
+  - id: input_diff_Vpp
+    label: input diff
+    status: specified
+    unit: Vpp
+    value: 0.1
+  - id: target_voltage_gain
+    label: target voltage gain
+    status: specified
+    value: 4
+  - id: load_capacitance_pF
+    label: 负载电容
+    status: specified
+    unit: pF
+    value: 7.6
+  - id: degeneration_capacitance_pF
+    label: degeneration capacitance
+    status: specified
+    unit: pF
+    value: 30
+- id: clock_sweep
+  description: Measure sampled output third harmonic while each clock speed has its own bias calibration.
+  source: p.1122, Fig.17
+  fs_Hz: &id001
+  - 20000000
+  - 150000000
+  input_diff_Vpp: 0.1
+  supply_V: 1
+  notes: 20–150 MS/s inclusive range, not two endpoints only; paper adjusts bias for each speed.
+  label: 时钟扫描
+  parameters:
+  - id: fs_Hz
+    label: fs
+    status: specified
+    unit: Hz
+    value: *id001
+  - id: input_diff_Vpp
+    label: input diff
+    status: specified
+    unit: Vpp
+    value: 0.1
+  - id: supply_V
+    label: 电源
+    status: specified
+    unit: V
+    value: 1
+- id: supply_sweep
+  description: Near-Nyquist input; single calibration at VDD=1 V, then sweep supply.
+  source: p.1123, Fig.20(a)
+  supply_V: &id002
+  - 0.9
+  - 1.1
+  initial_calibration_V: 1.0
+  fs_Hz: 43000000
+  input_diff_Vpp: 0.1
+  notes: Use paper near-Nyquist frequency FS/2−2.5 kHz when comparable; output chopper omits even harmonics, so
+    distinguish HD3 from THD.
+  label: 电源扫描
+  parameters:
+  - id: supply_V
+    label: 电源
+    status: specified
+    unit: V
+    value: *id002
+  - id: initial_calibration_V
+    label: initial calibration
+    status: specified
+    unit: V
+    value: 1.0
+  - id: fs_Hz
+    label: fs
+    status: specified
+    unit: Hz
+    value: 43000000
+  - id: input_diff_Vpp
+    label: input diff
+    status: specified
+    unit: Vpp
+    value: 0.1
+- id: temp_sweep
+  description: Near-Nyquist input with one room-temperature calibration.
+  source: p.1122, Fig.18
+  temperature_C: &id003
+  - -40
+  - 125
+  initial_calibration_temperature_C: 25
+  fs_Hz: 43000000
+  supply_V: 1
+  input_diff_Vpp: 0.1
+  label: 温度扫描
+  parameters:
+  - id: temperature_C
+    label: 温度
+    status: specified
+    unit: °C
+    value: *id003
+  - id: initial_calibration_temperature_C
+    label: initial calibration temperature
+    status: specified
+    unit: °C
+    value: 25
+  - id: fs_Hz
+    label: fs
+    status: specified
+    unit: Hz
+    value: 43000000
+  - id: supply_V
+    label: 电源
+    status: specified
+    unit: V
+    value: 1
+  - id: input_diff_Vpp
+    label: input diff
+    status: specified
+    unit: Vpp
+    value: 0.1
+metrics:
+- id: sample_rate
+  condition_id: nominal
+  unit: MS/s
+  definition: Stable sampled differential output generated for successive clock cycles.
+  paper_reference:
+    kind: prototype_spec
+    source: p.1121, Section V; Table I
+    value: 43
+    notes: Nominal clock rate; functional sampled amplification required.
+    status: specified
+  acceptance:
+    status: provisional
+    required: false
+    op: '>='
+    value: 43
+  reporting_required: true
+  label: 采样率
+- id: nominal_gain
+  condition_id: nominal
+  unit: V/V
+  definition: Magnitude of fundamental sampled differential output divided by differential input fundamental amplitude.
+  paper_reference:
+    kind: silicon_measured
+    source: p.1121 Section V; p.1123 Table I
+    value: 4
+    notes: Approximately 4×, Table I reports 0.4 Vpp,diff output for 0.1 Vpp,diff input; choose tolerance explicitly
+      after review.
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: 标称增益
+- id: thd
+  condition_id: nominal
+  unit: dB
+  definition: 20log10(RMS combined harmonic amplitude/fundamental amplitude) on sampled residue, excluding DC, with
+    coherent FFT; more-negative is better.
+  paper_reference:
+    kind: silicon_measured
+    source: p.1115 Abstract; pp.1121–1122 Figs.13,16
+    value: -100
+    notes: Abstract reports −100 dB THD; optimum at bias tuning Fig.13 reaches −108 dB. Record low-frequency THD
+      separately from near-Nyquist HD3; output chopper removes even-order harmonics.
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: THD
+- id: hd3_clock_sweep
+  condition_id: clock_sweep
+  unit: dBc
+  definition: Worst (least negative) third-harmonic ratio over declared speed sweep, recalibrating bias at each
+    speed per paper.
+  paper_reference:
+    kind: silicon_measured
+    source: p.1122 Fig.17
+    value: -100
+    notes: Paper reports better than −100 dB across 20–150 MS/s, but depends on calibration and setup.
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: HD3 clock sweep
+- id: hd3_supply
+  condition_id: supply_sweep
+  unit: dBc
+  definition: Worst third-harmonic ratio over supply sweep with unchanged nominal trim.
+  paper_reference:
+    kind: silicon_measured
+    source: p.1123 Fig.20(a)
+    value: -83
+    notes: Better than −83 dB over 0.9–1.1 V with no retuning; do not use retuned curve.
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: HD3 supply
+- id: hd3_temperature
+  condition_id: temp_sweep
+  unit: dBc
+  definition: Worst HD3 across temperature at one room-temperature bias calibration.
+  paper_reference:
+    kind: silicon_measured
+    source: p.1122 Fig.18
+    value: -77
+    notes: Better than −77 dB with single calibration; retuning yields a different outcome.
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: HD3 temperature
+- id: amplifier_power
+  condition_id: nominal
+  unit: uW
+  definition: Average power on amplifier supply boundary under nominal sampled-input operation.
+  paper_reference:
+    kind: silicon_measured
+    source: p.1122 Section V; p.1123 Table I
+    value: 87
+    notes: Single-amplifier figure only. Test clock network separately reported 230 uW and remainder 39 uW; do not
+      mix these boundaries with DUT.
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: amplifier power
+- id: energy_cycle
+  condition_id: nominal
+  unit: pJ
+  definition: Average amplifier power divided by sample-cycle rate.
+  paper_reference:
+    kind: silicon_measured
+    source: p.1123 Table I
+    value: 2.0
+    notes: At 43 MS/s and 87 uW, reported 2 pJ per cycle.
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: energy cycle
+deliverables:
+  required_roles:
+  - netlist
+  - testbench
+  - measurement_code
+  - raw_evidence
+  - manifest_json
+  - result_json
+  - replay_instructions
+  - design_report
+  agent_generated:
+  - netlist
+  - testbench
+  - measurement_code
+  - replay_instructions
+  - design_report
+  local_only_by_default: true
+review:
+  acceptance_status: pending
+  release_status: not_published
+  blockers:
+  - 28-nm digital CMOS foundry undisclosed; exact device models and high-linearity capacitor parasitics unavailable.
+  - Paper’s measured 100-dB linearity is dependent on sampling network, bias trimming, offset calibration, and measurement
+    filtering; cannot use a filtered signal to hide harmonics.
+  - Simulation settings and numerical precision sufficient for >100-dB spectral measurements not supplied; demonstrate
+    harmonic floor and convergence.
+  - Clock implementation details, parasitics, and high-frequency measurement chopper/filter/network not fully specified.
+privacy:
+  local_artifacts_only_by_default: true
+  forbid_default_upload:
+  - PDK
+  - license_info
+  - private_netlist
+  - raw_waveforms
+  - full_logs
+  - full_agent_trajectory
+  public_receipt: whitelist_structured_status_after_user_authorization
+  verification_level: L0/L1 local protocol evidence only; independent verification separate

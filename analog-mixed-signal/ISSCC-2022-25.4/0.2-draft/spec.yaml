@@ -1,0 +1,281 @@
+schema_version: '0.2'
+challenge_id: ISSCC-2022-25.4
+task_version: 0.2-draft
+display_id: ISSCC-25.4
+title: A 5GS/s 360MHz-BW 68dB-DR Continuous-Time 1-1-1 Filtering MASH ΔΣ ADC in 40nm CMOS
+field: analog_mixed_signal
+task_type: analog_frontend_reproduction
+status: draft
+trial_readiness: ready_for_local_trial_after_source_and_environment_check
+difficulty: expert
+source:
+  doi: 10.1109/isscc42614.2022.9731789
+  year: 2022
+  venue: ISSCC
+  original_number: '25.4'
+  doi_url: https://doi.org/10.1109/isscc42614.2022.9731789
+  full_text_url: https://repository.tudelft.nl/file/File_d196e14e-0a19-418c-aee3-729e8d97e547
+  expected_pdf_pages: 5
+  verified_pdf_sha256: 116f2cc84a085fc44691302c1e6c03cf4c7d59f20955a37fe0283abd6b1f0cd2
+  full_text_status: verified_download
+  local_material_path: references/paper.pdf
+  bundled: false
+  redistribution: not_verified; do_not_host_or_redistribute
+scope:
+  target_dut: 复现连续时间 1-1-1 MASH ΔΣ ADC，包含三级模拟积分器、量化器和级间残差传输网络。数字噪声抵消需明确实现。
+  design_stage: pre_layout
+  design_artifact: transistor_level_netlist_plus_necessary_digital_control
+  excluded:
+  - layout
+  - schematic_rendering
+  - GDS
+  - DRC
+  - LVS
+  - PEX
+  - post_layout
+  - silicon_measurement
+  - tapeout
+  requirements:
+  - 首级采用 active-RC 积分器和延时补偿 DAC，后两级 Gm-C 积分器与 3-bit 量化器。无级间 DAC。
+  - 外部数字噪声抵消及校准需报告，不得拟合输出。
+environment:
+  foundry: null
+  node_nm: 40
+  process_variant: 40 nm CMOS, includes thin-oxide and thick-oxide devices; 1.8/1.1/1.0 V rails
+  simulator: any_compatible_licensed_local_simulator
+  stage: pre_layout
+  require_legal_local_PDK: true
+  missing_or_different_process: BLOCKED or separate explicitly labeled exploration; never claim same-process reproduction
+interfaces:
+  status: proposed_confirm_with_paper
+  ports:
+  - VDD_1P8
+  - VDD_1P1
+  - VDD_1P0
+  - VSS
+  - VIN_P
+  - VIN_N
+  - CLK_5G
+  - VCM2
+  - REF_CONFIG
+  - OUT1
+  - OUT2
+  - OUT3
+conditions:
+- id: nominal_fft
+  description: Single-tone test, paper measured spectrum, after digital noise-cancellation calibration and reconstruction.
+    Report frequency-resolution/bin treatment, off-chip processing and noise/model assumptions.
+  source: p.414 Fig.25.4.4–5; Fig.25.4.6
+  label: FFT 频谱
+  parameters:
+  - id: supplies_V
+    label: 电源
+    status: specified
+    unit: V
+    value:
+    - 1.8
+    - 1.1
+    - 1.0
+  - id: sample_rate_Hz
+    label: 采样率
+    status: specified
+    unit: Hz
+    value: 5000000000
+  - id: signal_bandwidth_Hz
+    label: 信号带宽
+    status: specified
+    unit: Hz
+    value: 360000000
+  - id: input_tone_Hz
+    label: 输入频率
+    status: specified
+    unit: Hz
+    value: 115000000
+  - id: input_peak_differential_V
+    label: 差分输入峰值
+    status: specified
+    unit: V
+    value: 0.98
+  - id: input_level_dBFS
+    label: 输入幅度
+    status: specified
+    unit: dBFS
+    value: -1
+  - id: resolution_bandwidth_Hz
+    label: 分辨率带宽
+    status: specified
+    unit: Hz
+    value: 89000
+- id: dynamic_range
+  description: Sweep 115 MHz input amplitude, bandwidth 360 MHz, verify measured-like input response without clipping
+    or unstable loop. Report amplitude grid independently.
+  source: p.414 Fig.25.4.5
+  label: 动态范围
+  parameters:
+  - id: supplies_V
+    label: 电源
+    status: specified
+    unit: V
+    value:
+    - 1.8
+    - 1.1
+    - 1.0
+  - id: sample_rate_Hz
+    label: 采样率
+    status: specified
+    unit: Hz
+    value: 5000000000
+  - id: signal_bandwidth_Hz
+    label: 信号带宽
+    status: specified
+    unit: Hz
+    value: 360000000
+  - id: input_tone_Hz
+    label: 输入频率
+    status: specified
+    unit: Hz
+    value: 115000000
+- id: stf
+  description: Measure small-signal transfer function and report passband and out-of-band response up to paper reported
+    frequency.
+  source: p.414 Fig.25.4.5 and text
+  label: 信号传输函数
+  parameters:
+  - id: sample_rate_Hz
+    label: 采样率
+    status: specified
+    unit: Hz
+    value: 5000000000
+  - id: max_characterized_Hz
+    label: max characterized
+    status: specified
+    unit: Hz
+    value: 2000000000
+metrics:
+- id: peak_sndr
+  condition_id: nominal_fft
+  unit: dB
+  definition: Output in-band SNDR after disclosed digital cancellation.
+  paper_reference:
+    kind: silicon_measured
+    value: 65
+    source: p.414 Fig.25.4.5 and Fig.25.4.6
+    notes: Peak observed at −1 dBFS.
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: 峰值 SNDR
+- id: thd
+  condition_id: nominal_fft
+  unit: dBc
+  definition: Total harmonic distortion relative to fundamental for 115 MHz tone.
+  paper_reference:
+    kind: silicon_measured
+    value: -78
+    source: p.414 Fig.25.4.4
+    notes: Paper says limited by second-order distortion.
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: THD
+- id: total_power
+  condition_id: nominal_fft
+  unit: mW
+  definition: Average sum of all analog modulator, clocking and biasing rail power; report power domain exclusions,
+    particularly off-chip filtering.
+  paper_reference:
+    kind: silicon_measured
+    value: 158
+    source: p.414 measurement paragraph, Fig.25.4.6
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: 总功耗
+- id: dynamic_range
+  condition_id: dynamic_range
+  unit: dB
+  definition: Measured-referenced full-band dynamic range via input amplitude sweep.
+  paper_reference:
+    kind: silicon_measured
+    value: 68
+    source: p.414 Fig.25.4.5 and Fig.25.4.6
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: 动态范围
+- id: stf_peak
+  condition_id: stf
+  unit: qualitative
+  definition: Record STF curve and any peaking over characterized range.
+  paper_reference:
+    kind: silicon_measured
+    value: no reported peaking up to 2 GHz
+    source: p.414 Fig.25.4.5 and text
+    notes: No numeric tolerance stated; report curve without inventing threshold.
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: STF peak
+- id: ideal_architecture_sqnr
+  condition_id: nominal_fft
+  unit: dB
+  definition: Architecture reference SQNR in signal band at 5 GHz sampling, separately from measured SNDR.
+  paper_reference:
+    kind: architecture_reference
+    value: 75
+    source: p.414 Fig.25.4.1 text
+    notes: Ideal architectural figure; do not equate with measured SNDR or use as compulsory transistor-level threshold.
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: ideal architecture SQNR
+deliverables:
+  required_roles:
+  - netlist
+  - testbench
+  - measurement_code
+  - raw_evidence
+  - manifest_json
+  - result_json
+  - replay_instructions
+  - design_report
+  agent_generated:
+  - netlist
+  - testbench
+  - measurement_code
+  - replay_instructions
+  - design_report
+  local_only_by_default: true
+review:
+  acceptance_status: pending
+  release_status: not_published
+  blockers:
+  - 'Only three-page conference digest: incomplete sizing, component values, exact calibration coefficients, device
+    flavor and timing/parasitic models.'
+  - Legal 40 nm PDK with appropriate 1.8/1.1/1.0 V devices and simulator capable of GHz transistor transient/noise
+    required.
+  - At 5 GHz parasitic effects essential; full measured performance and jitter cannot be certified without PEX/clock
+    evidence.
+privacy:
+  local_artifacts_only_by_default: true
+  forbid_default_upload:
+  - PDK
+  - license_info
+  - private_netlist
+  - raw_waveforms
+  - full_logs
+  - full_agent_trajectory
+  public_receipt: whitelist_structured_status_after_user_authorization
+  verification_level: L0/L1 local protocol evidence only; independent verification separate

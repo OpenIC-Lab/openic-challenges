@@ -1,0 +1,371 @@
+schema_version: '0.2'
+challenge_id: TCAS-I-2017-1075
+task_version: 0.2-draft
+display_id: TCAS-I-1075
+title: Analysis and Design of VCO-Based Phase-Domain ΣΔ Modulators
+field: analog_mixed_signal
+task_type: analog_frontend_reproduction
+status: draft
+trial_readiness: scope_review_required
+difficulty: high
+source:
+  doi: 10.1109/tcsi.2016.2638827
+  year: 2017
+  venue: TCAS-I
+  original_number: '1075'
+  doi_url: https://doi.org/10.1109/tcsi.2016.2638827
+  full_text_url: https://repository.tudelft.nl/file/File_de4b1db0-a0af-4d6b-9886-ee1da831c875
+  expected_pdf_pages: 11
+  verified_pdf_sha256: f4efd089999994fed89fdba595069b4fe53e514bd4aeb2ecde05d82b68b8f4d2
+  full_text_status: verified_download
+  local_material_path: references/paper.pdf
+  bundled: false
+  redistribution: not_verified; do_not_host_or_redistribute
+scope:
+  target_dut: 复现一阶多位 VCO 相位域 ΣΔ 调制器，包括 VCO、计数器、量化与相位 DAC 控制。
+  design_stage: pre_layout
+  design_artifact: transistor_level_netlist_plus_necessary_digital_control
+  excluded:
+  - layout
+  - schematic_rendering
+  - GDS
+  - DRC
+  - LVS
+  - PEX
+  - post_layout
+  - silicon_measurement
+  - tapeout
+  requirements:
+  - 包含 VCO 前端、升降计数器、数字量化寄存器、相位选择与同步复位。传感器本体作为外部刺激；二阶行为级模型不计入一阶复现。
+environment:
+  foundry: null
+  node_nm: 40
+  process_variant: 40 nm CMOS（§VII 原型；具体工艺未披露）
+  simulator: any_compatible_licensed_local_simulator
+  stage: pre_layout
+  require_legal_local_PDK: true
+  missing_or_different_process: BLOCKED or separate explicitly labeled exploration; never claim same-process reproduction
+interfaces:
+  status: proposed_confirm_with_paper
+  ports:
+  - vin
+  - fin_ref
+  - fs
+  - reset
+  - vdd
+  - vss
+  - bitstream[2:0]
+  - count（可观测节点）
+  - demod_ref（可观测节点）
+conditions:
+- id: prototype_nominal
+  description: §VII 40nm 一阶读出：传感器输出由约 1.3 mVpp 的滤波方波表示，按原文载频和相位范围。
+  source: 作者接受稿 p.8 §VII、Fig. 2，p.9 Fig.18
+  label: prototype nominal
+  parameters:
+  - id: node_nm
+    label: node nm
+    status: specified
+    value: 40
+  - id: fin_MHz
+    label: fin
+    status: specified
+    unit: MHz
+    value: 1.17
+  - id: fs_MHz
+    label: fs
+    status: specified
+    unit: MHz
+    value: 1.17
+  - id: input_amplitude_mVpp_approx
+    label: 输入幅值
+    status: specified
+    unit: mVpp
+    value: 1.3
+  - id: bandwidth_Hz
+    label: bandwidth
+    status: specified
+    unit: Hz
+    value: 500
+  - id: phase_range_deg
+    label: phase range
+    status: specified
+    unit: deg
+    value:
+    - 11.25
+    - 90
+  - id: phase_DAC_span_deg
+    label: phase DAC span
+    status: specified
+    unit: deg
+    value: 78.75
+  - id: phase_DAC_bits
+    label: phase DAC
+    status: specified
+    unit: bit
+    value: 3
+  - id: KVCO_nominal_MHz_per_mV
+    label: KVCO nominal MHz per
+    status: specified
+    unit: mV
+    value: 200
+  - id: KVCO_worst_case_MHz_per_mV
+    label: KVCO worst case MHz per
+    status: specified
+    unit: mV
+    value: 160
+  - id: counter_bits_requirement_min
+    label: counter bits requirement min
+    status: specified
+    value: 8
+  - id: sensor_noise_target_mdeg_rms_approx
+    label: sensor noise target mdeg RMS approx
+    status: specified
+    value: 47
+- id: prototype_wrap_check
+  description: 用输入相位 47° 比较计数摆幅/分布；论文模拟加入传感器热噪声。
+  source: 作者接受稿 pp.8–9 §VII Fig.18(a,b)
+  label: prototype wrap check
+  parameters:
+  - id: phase_deg
+    label: phase
+    status: specified
+    unit: deg
+    value: 47
+  - id: samples
+    label: samples
+    status: specified
+    value: 8192
+  - id: KVCO_MHz_per_mV
+    label: KVCO MHz per
+    status: specified
+    unit: mV
+    value: 200
+  - id: M_bits
+    label: M
+    status: specified
+    unit: bit
+    value: 3
+  - id: counter_bits_requirement_min
+    label: counter bits requirement min
+    status: specified
+    value: 8
+  - id: bandwidth_Hz
+    label: bandwidth
+    status: specified
+    unit: Hz
+    value: 500
+- id: prototype_noise
+  description: 实际原型温度传感器与读出组合谱，记录系统测量，不等价于不含传感器的调制器净噪声。
+  source: 作者接受稿 p.8 Fig.17，p.1 Abstract
+  label: prototype noise
+  parameters:
+  - id: samples_reported
+    label: samples reported
+    status: specified
+    value: 8 million
+  - id: averages
+    label: averages
+    status: specified
+    value: 8192
+  - id: bandwidth_Hz
+    label: bandwidth
+    status: specified
+    unit: Hz
+    value: 500
+  - id: phase_accuracy_temperature_C
+    label: phase accuracy temperature
+    status: specified
+    unit: °C
+    value:
+    - -40
+    - 125
+- id: second_order_behavioral
+  description: 可选：独立第二阶 CppSim 模型，参数不适用于 §VII 的一阶原型。
+  source: 作者接受稿 pp.7–8 §VI Fig.15–16
+  label: second order behavioral
+  parameters:
+  - id: VA_mV
+    label: VA
+    status: specified
+    unit: mV
+    value: 200
+  - id: KVCO_MHz_per_mV
+    label: KVCO MHz per
+    status: specified
+    unit: mV
+    value: 5
+  - id: fin_MHz
+    label: fin
+    status: specified
+    unit: MHz
+    value: 1.17
+  - id: fs_MHz
+    label: fs
+    status: specified
+    unit: MHz
+    value: 1.17
+  - id: FNOM_GHz
+    label: FNOM
+    status: specified
+    unit: GHz
+    value: 1.5
+  - id: counter_bits
+    label: counter
+    status: specified
+    unit: bit
+    value: 12
+  - id: G
+    label: G
+    status: specified
+    value: 512
+  - id: M
+    label: M
+    status: specified
+    value: 3
+  - id: phase_DAC_span_deg
+    label: phase DAC span
+    status: specified
+    unit: deg
+    value: 78.75
+  - id: phase_DAC_step_deg
+    label: phase DAC step
+    status: specified
+    unit: deg
+    value: 11.25
+  - id: second_counter_bits
+    label: second counter
+    status: specified
+    unit: bit
+    value: 16
+metrics:
+- id: counter_swing
+  condition_id: prototype_wrap_check
+  unit: count
+  definition: 固定输入相位、采样量和噪声假设时观察计数器内部未量化摆幅，核实计数不会发生失真型 wrap-around。
+  paper_reference:
+    kind: mixed_signal_model
+    source: 作者接受稿 p.9 Fig.18(a)
+    notes: 18 为峰峰计数，8192 点；计数长度 S≥8 由模型与式(20)限定。
+    value: 18
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: counter swing
+- id: wrap_error_free
+  condition_id: prototype_wrap_check
+  unit: boolean
+  definition: 记录是否未发生导致输出错误的计数器回卷；正常实现的内部 modulo 操作与破坏输出的回卷应区分。
+  paper_reference:
+    kind: analytical_requirement
+    source: 作者接受稿 §IV、p.9 §VII：式(20), Fig.18
+    notes: 仅针对声明的输入相位、模型与长度，不声称覆盖所有 PVT/相位。
+    value: true
+    status: specified
+  acceptance:
+    status: provisional
+    required: false
+    op: ==
+    value: true
+  source_unit: bool
+  reporting_required: true
+  label: wrap error free
+- id: counter_quant_rms
+  condition_id: prototype_noise
+  unit: mrad_rms
+  definition: 由论文式(13)推导的输入相位折算计数器量化噪声，单列，与传感器热噪声区分。
+  paper_reference:
+    kind: calculated
+    source: 作者接受稿 p.8 §VII Fig.17
+    notes: 论文以 0.8mrad 传感器噪声和 0.45mrad 计数器折算；非实测单器件值。
+    value: 0.45
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: counter quant RMS
+- id: combined_phase_resolution
+  condition_id: prototype_noise
+  unit: mrad_rms
+  definition: 500Hz 带宽内完整传感器及读出组合输入折算相位噪声。
+  paper_reference:
+    kind: silicon_measured
+    source: 作者接受稿 p.8 Fig.17
+    notes: 约 57 mdeg RMS；作者给计算组合约 0.95 mrad。传感器本体不在该 DUT 范围，不能对前仿下达此限。
+    value: 1.0
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: combined phase resolution
+- id: phase_inaccuracy
+  condition_id: prototype_noise
+  unit: deg
+  definition: 温度范围内芯片组合系统三倍标准差相位不准确度。
+  paper_reference:
+    kind: silicon_measured
+    source: 作者接受稿 p.1 Abstract
+    notes: 温度范围 -40 至 125℃；需流片统计，不能用 TT 前仿代替。
+    range:
+    - -0.2
+    - 0.2
+    status: pending
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: phase inaccuracy
+- id: second_order_snr_improvement
+  condition_id: second_order_behavioral
+  unit: dB
+  definition: 第二阶 CppSim 输出 SNR 相对于 Fig.8 一阶模拟的差值（不同 K_VCO·V_A）。
+  paper_reference:
+    kind: behavioral_simulation
+    source: 作者接受稿 pp.7–8 §VI Fig.16
+    notes: 对比包含电压摆幅和 VCO 增益变化，不能解释为仅提高阶数得到的性能，也不作为一阶 DUT 通过标准。
+    value: 23
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: second order SNR improvement
+deliverables:
+  required_roles:
+  - netlist
+  - testbench
+  - measurement_code
+  - raw_evidence
+  - manifest_json
+  - result_json
+  - replay_instructions
+  - design_report
+  agent_generated:
+  - netlist
+  - testbench
+  - measurement_code
+  - replay_instructions
+  - design_report
+  local_only_by_default: true
+review:
+  acceptance_status: pending
+  release_status: not_published
+  blockers:
+  - 此文以理论方法、CppSim 模型与先前 40nm 传感器芯片来验证架构，§VII 未给全部晶体管尺寸、器件模型、供电/参考载波精确波形等；须由维护者明确本地兼容 PDK 与完整前仿目标。
+  - 计数器量化噪声与传感器热噪声、VCO 相噪必须独立报告；传感器未实现时不得声称复现整系统的 57 mdeg 分辨率。
+  - 原文 8 million/8192 次平均可能无法直接进行晶体管级瞬态；需冻结可执行的采样长度与混合信号分层模型验证口径。
+privacy:
+  local_artifacts_only_by_default: true
+  forbid_default_upload:
+  - PDK
+  - license_info
+  - private_netlist
+  - raw_waveforms
+  - full_logs
+  - full_agent_trajectory
+  public_receipt: whitelist_structured_status_after_user_authorization
+  verification_level: L0/L1 local protocol evidence only; independent verification separate

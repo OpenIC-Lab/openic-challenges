@@ -1,0 +1,365 @@
+schema_version: '0.2'
+challenge_id: JSSC-2023-939
+task_version: 0.2-draft
+display_id: JSSC-939
+title: A 77.3-dB SNDR 62.5-kHz Bandwidth Continuous-Time Noise-Shaping SAR ADC With Duty-Cycled Gm-C Integrator
+field: analog_mixed_signal
+task_type: analog_frontend_reproduction
+status: draft
+trial_readiness: ready_for_local_trial_after_source_and_environment_check
+difficulty: advanced
+source:
+  doi: 10.1109/jssc.2022.3227678
+  year: 2023
+  venue: JSSC
+  original_number: '939'
+  doi_url: https://doi.org/10.1109/jssc.2022.3227678
+  full_text_url: https://pure.tue.nl/ws/files/302760663/202304_JSSC_paper.pdf
+  expected_pdf_pages: 11
+  verified_pdf_sha256: 6791466e220c88385c1d7ebb003f528b8b392d2e283338e5d81ea8aef10c9e98
+  full_text_status: verified_download
+  local_material_path: references/paper.pdf
+  bundled: false
+  redistribution: not_verified; do_not_host_or_redistribute
+scope:
+  target_dut: 复现复用 CDAC 的一阶连续时间噪声整形 SAR ADC，包含 Gm-C 积分器、异步转换、双输入比较器与 DWA。
+  design_stage: pre_layout
+  design_artifact: transistor_level_netlist_plus_necessary_digital_control
+  excluded:
+  - layout
+  - schematic_rendering
+  - GDS
+  - DRC
+  - LVS
+  - PEX
+  - post_layout
+  - silicon_measurement
+  - tapeout
+  requirements:
+  - 无采样开关，采用占空比控制 Gm-C 积分器；区分外部校准及外部积分与片内 DUT。
+environment:
+  foundry: null
+  node_nm: 65
+  process_variant: 65 nm CMOS, foundry not specified; EUROPRACTICE acknowledged.
+  simulator: any_compatible_licensed_local_simulator
+  stage: pre_layout
+  require_legal_local_PDK: true
+  missing_or_different_process: BLOCKED or separate explicitly labeled exploration; never claim same-process reproduction
+interfaces:
+  status: proposed_confirm_with_paper
+  ports:
+  - VDD
+  - VSS
+  - VREF
+  - VCM
+  - VIN_P
+  - VIN_N
+  - CLK_S
+  - I_BIAS
+  - OFFSET_CONFIG
+  - DWA_EN
+  - DOUT
+  - DATA_VALID
+conditions:
+- id: nominal_fft
+  description: Input near full scale, DWA enabled after offset calibration, in-band FFT. For simulation, agent logs
+    captured sample count, clock conditions, window and noise treatment.
+  source: Accepted manuscript pp.7–9, Sec.IV Fig.15(b), Table III
+  label: FFT 频谱
+  parameters:
+  - id: supply_V
+    label: 电源
+    status: specified
+    unit: V
+    value: 1
+  - id: reference_V
+    label: reference
+    status: specified
+    unit: V
+    value: 1
+  - id: common_mode_V
+    label: common mode
+    status: specified
+    unit: V
+    value: 0.5
+  - id: integrator_bias_A
+    label: integrator bias
+    status: specified
+    unit: A
+    value: 2.0e-07
+  - id: sampling_rate_Hz
+    label: 采样率
+    status: specified
+    unit: Hz
+    value: 2000000
+  - id: osr
+    label: osr
+    status: specified
+    value: 16
+  - id: bandwidth_Hz
+    label: bandwidth
+    status: specified
+    unit: Hz
+    value: 62500
+  - id: input_tone_Hz
+    label: 输入频率
+    status: specified
+    unit: Hz
+    value: 2500
+  - id: input_level_dBFS
+    label: 输入幅度
+    status: specified
+    unit: dBFS
+    value: -0.05
+  - id: fft_points
+    label: FFT points
+    status: specified
+    value: 32768
+  - id: fft_window
+    label: FFT window
+    status: specified
+    value: Hanning
+  - id: averaged_measurements
+    label: averaged measurements
+    status: specified
+    value: 12
+  - id: duty_conversion_percent
+    label: duty conversion
+    status: specified
+    unit: '%'
+    value: 5
+  - id: dwa_enabled
+    label: dwa enabled
+    status: specified
+    value: true
+- id: band_sweep
+  description: Measured SNDR/SFDR across input frequencies within the 62.5 kHz bandwidth; report amplitude and FFT
+    conventions, do not invent missing source details.
+  source: Accepted manuscript p.7–8, Sec.IV Fig.16(a)
+  label: band sweep
+  parameters:
+  - id: supply_V
+    label: 电源
+    status: specified
+    unit: V
+    value: 1
+  - id: sampling_rate_Hz
+    label: 采样率
+    status: specified
+    unit: Hz
+    value: 2000000
+  - id: bandwidth_Hz
+    label: bandwidth
+    status: specified
+    unit: Hz
+    value: 62500
+  - id: dwa_enabled
+    label: dwa enabled
+    status: specified
+    value: true
+- id: alias_response
+  description: Measure STF around first image band using small-signal input, without external low-pass filter. Report
+    exact stimulated amplitude and frequency path; distinguish small signal from saturation.
+  source: Accepted manuscript p.7–8, Sec.IV Fig.19, Fig.20
+  label: alias response
+  parameters:
+  - id: supply_V
+    label: 电源
+    status: specified
+    unit: V
+    value: 1
+  - id: sampling_rate_Hz
+    label: 采样率
+    status: specified
+    unit: Hz
+    value: 2000000
+  - id: bandwidth_Hz
+    label: bandwidth
+    status: specified
+    unit: Hz
+    value: 62500
+  - id: stimulus
+    label: stimulus
+    status: specified
+    value: small-signal amplitude sweep as appropriate; source Fig.19 exact setup
+- id: corners
+  description: Optional condition based on paper post-layout simulation without circuit noise; do not present as
+    silicon PVT validation.
+  source: Accepted manuscript p.8 Fig.18(b)
+  label: 工艺角
+  parameters:
+  - id: corner_temperature_pairs
+    label: corner temperature pairs
+    status: specified
+    value:
+    - - FF
+      - 80
+    - - FF
+      - 0
+    - - TT
+      - 27
+    - - SS
+      - 80
+    - - SS
+      - 0
+  - id: ss_conversion_duty_percent
+    label: ss conversion duty
+    status: specified
+    unit: '%'
+    value: 12
+metrics:
+- id: sndr
+  condition_id: nominal_fft
+  unit: dB
+  definition: Ratio fundamental to total noise and distortion in 62.5 kHz band.
+  paper_reference:
+    kind: silicon_measured
+    value: 77.3
+    source: Accepted manuscript p.7 Fig.15(b), p.9 Table III
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: SNDR
+- id: snr
+  condition_id: nominal_fft
+  unit: dB
+  definition: Ratio fundamental to integrated in-band noise excluding distortion bins.
+  paper_reference:
+    kind: silicon_measured
+    value: 79.4
+    source: Accepted manuscript p.7 Fig.15(b)
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: SNR
+- id: sfdr
+  condition_id: nominal_fft
+  unit: dB
+  definition: Ratio fundamental to largest unwanted in-band spur.
+  paper_reference:
+    kind: silicon_measured
+    value: 86.0
+    source: Accepted manuscript p.7 Fig.15(b), p.9 Table III
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: SFDR
+- id: power
+  condition_id: nominal_fft
+  unit: uW
+  definition: Mean total ADC power including external 200 nA integrator bias; report on/off-chip boundaries.
+  paper_reference:
+    kind: silicon_measured
+    value: 13.5
+    source: Accepted manuscript p.7 Sec.IV, p.9 Table III
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: 功耗
+- id: sample_band_sndr
+  condition_id: band_sweep
+  unit: dB
+  definition: Minimum observed SNDR over tested in-band tones. Report test grid.
+  paper_reference:
+    kind: silicon_measured
+    value:
+      lower: 75
+    source: Accepted manuscript p.7–8, Fig.16(a)
+    notes: Reported above 75 dB.
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: sample band SNDR
+- id: sample_band_sfdr
+  condition_id: band_sweep
+  unit: dB
+  definition: Minimum observed SFDR in the same input frequency sweep.
+  paper_reference:
+    kind: silicon_measured
+    value:
+      lower: 85
+    source: Accepted manuscript p.7–8, Fig.16(a)
+    notes: Reported above 85 dB.
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: sample band SFDR
+- id: dynamic_range
+  condition_id: band_sweep
+  unit: dB
+  definition: Input dynamic range under paper SNR/SNDR amplitude sweep.
+  paper_reference:
+    kind: silicon_measured
+    value: 80
+    source: Accepted manuscript p.8 Fig.16(b)
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: 动态范围
+- id: anti_alias_suppression
+  condition_id: alias_response
+  unit: dB
+  definition: Report signal-band versus corresponding alias-band transfer attenuation and small-signal conditions.
+  paper_reference:
+    kind: silicon_measured
+    value:
+      lower: 15
+    source: Accepted manuscript p.8 Fig.19, conclusion
+    notes: Paper reports above 15 dB; excludes preceding external low-pass filter.
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: anti alias suppression
+deliverables:
+  required_roles:
+  - netlist
+  - testbench
+  - measurement_code
+  - raw_evidence
+  - manifest_json
+  - result_json
+  - replay_instructions
+  - design_report
+  agent_generated:
+  - netlist
+  - testbench
+  - measurement_code
+  - replay_instructions
+  - design_report
+  local_only_by_default: true
+review:
+  acceptance_status: pending
+  release_status: not_published
+  blockers:
+  - Verify legal 65 nm device models including pseudo-resistor and mismatch/noise models.
+  - Off-chip offset calibration, clock setup, external bias, capacitor parasitics and noise sources are not fully
+    specified; no actual measurements or process identity inferred.
+  - Time-consuming 2^15 FFT and noise simulation required to compare silicon figures; nominal functional runs cannot
+    establish noise performance.
+privacy:
+  local_artifacts_only_by_default: true
+  forbid_default_upload:
+  - PDK
+  - license_info
+  - private_netlist
+  - raw_waveforms
+  - full_logs
+  - full_agent_trajectory
+  public_receipt: whitelist_structured_status_after_user_authorization
+  verification_level: L0/L1 local protocol evidence only; independent verification separate

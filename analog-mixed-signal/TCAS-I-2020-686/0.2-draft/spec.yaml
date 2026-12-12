@@ -1,0 +1,465 @@
+schema_version: '0.2'
+challenge_id: TCAS-I-2020-686
+task_version: 0.2-draft
+display_id: TCAS-I-686
+title: An Inverted Ring Oscillator Noise-Shaping Time-to-Digital Converter With In-Band Noise Reduction and Coherent
+  Noise Cancellation
+field: analog_mixed_signal
+task_type: analog_frontend_reproduction
+status: draft
+trial_readiness: ready_for_local_trial_after_source_and_environment_check
+difficulty: high
+source:
+  doi: 10.1109/tcsi.2019.2949732
+  year: 2020
+  venue: TCAS-I
+  original_number: '686'
+  doi_url: https://doi.org/10.1109/tcsi.2019.2949732
+  full_text_url: https://dr.ntu.edu.sg/bitstream/10356/144727/2/An%20Inverted%20Ring%20Oscillator%20Noise-Shaping%20Time-to-Digital%20Converter%20With%20In-Band%20Noise%20Reduction%20and%20Coherent%20Noise%20Cancellation.pdf
+  expected_pdf_pages: 13
+  verified_pdf_sha256: 140ee1dfd87fc4ac2a04fc8c2ef06b595422684c50a505c36c92240d0310b08e
+  full_text_status: verified_download
+  local_material_path: references/paper.pdf
+  bundled: false
+  redistribution: not_verified; do_not_host_or_redistribute
+scope:
+  target_dut: 复现 47 级双向反转环形振荡器（IRO）时数转换器及相位、计数控制逻辑。
+  design_stage: pre_layout
+  design_artifact: transistor_level_netlist_plus_necessary_digital_control
+  excluded:
+  - layout
+  - schematic_rendering
+  - GDS
+  - DRC
+  - LVS
+  - PEX
+  - post_layout
+  - silicon_measurement
+  - tapeout
+  requirements:
+  - 采用 47 级 multi-path IRO、双向反转、控制逻辑、同步和方向计数；不含外部频率综合、I/O level shifter 或 PCB。
+environment:
+  foundry: null
+  node_nm: 65
+  process_variant: 65 nm CMOS（具体工艺未披露）
+  simulator: any_compatible_licensed_local_simulator
+  stage: pre_layout
+  require_legal_local_PDK: true
+  missing_or_different_process: BLOCKED or separate explicitly labeled exploration; never claim same-process reproduction
+interfaces:
+  status: proposed_confirm_with_paper
+  ports:
+  - start
+  - stop
+  - avdd
+  - dvdd
+  - vss
+  - dout
+  - phase_code（观察）
+  - phase_wrap（观察）
+conditions:
+- id: dc_linearity
+  description: 原型测量 DC 传输与 INL：200 MS/s，Stop 比 Start 低 150 Hz，数字 3 MHz LPF 后处理。
+  source: 作者稿 PDF p.7 §IV.A Fig.12; p.6 §III.B
+  label: 直流线性度
+  parameters:
+  - id: sample_rate_MSps
+    label: 采样率
+    status: specified
+    unit: MS/s
+    value: 200
+  - id: Ts_ns
+    label: Ts
+    status: specified
+    unit: ns
+    value: 5
+  - id: core_supply_V
+    label: core supply
+    status: specified
+    unit: V
+    value: 1.4
+  - id: stop_offset_Hz
+    label: stop offset
+    status: specified
+    unit: Hz
+    value: -150
+  - id: postprocessing_lpf_MHz
+    label: postprocessing lpf
+    status: specified
+    unit: MHz
+    value: 3
+  - id: range_ns
+    label: range
+    status: specified
+    unit: ns
+    value:
+    - 0
+    - 5
+  - id: nominal_phase_states
+    label: nominal phase states
+    status: specified
+    value: 94
+- id: dynamic_linearity
+  description: 较大周期信号测试转换输出、观察 DC dead-zone 是否持续。
+  source: 作者稿 PDF p.7 §IV.A Fig.13；Fig.13 caption 列约2.46 nspp，正文四舍五入为2.5 nspp
+  label: 动态线性度
+  parameters:
+  - id: sample_rate_MSps
+    label: 采样率
+    status: specified
+    unit: MS/s
+    value: 200
+  - id: input_freq_kHz
+    label: input freq
+    status: specified
+    unit: kHz
+    value: 100
+  - id: input_amplitude_nspp_approx
+    label: 输入幅值
+    status: specified
+    unit: nspp
+    value: 2.5
+  - id: input_offset_ns_approx
+    label: input offset
+    status: specified
+    unit: ns
+    value: 2.67
+  - id: postprocessing_lpf_MHz
+    label: postprocessing lpf
+    status: specified
+    unit: MHz
+    value: 3
+- id: noise
+  description: 论文小信号噪声测试：Start 与 Stop 同源，避免外部设备时钟差分抖动；前仿参考使用同一条件。
+  source: 作者稿 PDF p.8 §IV.B Fig.16
+  label: 噪声
+  parameters:
+  - id: sample_rate_MSps
+    label: 采样率
+    status: specified
+    unit: MS/s
+    value: 200
+  - id: core_supply_V
+    label: core supply
+    status: specified
+    unit: V
+    value: 1.4
+  - id: input_tone_kHz
+    label: 输入频率
+    status: specified
+    unit: kHz
+    value: 100
+  - id: input_amplitude_pspp
+    label: 输入幅值
+    status: specified
+    unit: pspp
+    value: 1.8
+  - id: input_offset_ns
+    label: input offset
+    status: specified
+    unit: ns
+    value: 2.757
+  - id: noise_bandwidths_MHz
+    label: noise bandwidths
+    status: specified
+    unit: MHz
+    value:
+    - 1
+    - 3
+  - id: fft_points
+    label: FFT points
+    status: specified
+    value: 65536
+  - id: averages
+    label: averages
+    status: specified
+    value: 16
+  - id: window
+    label: window
+    status: specified
+    value: Hann
+  - id: psd
+    label: psd
+    status: specified
+    value: double_sided
+- id: power_noise
+  description: 受控单音电源扰动比较与相干噪声抑制特性，保持扰动幅度与其他输入条件一致；纸面未给明确功率扰动电压幅度。
+  source: 作者稿 PDF pp.8–9 §IV.C Fig.17(a,b)
+  label: 电源噪声
+  parameters:
+  - id: sample_rate_MSps
+    label: 采样率
+    status: specified
+    unit: MS/s
+    value: 200
+  - id: core_supply_V
+    label: core supply
+    status: specified
+    unit: V
+    value: 1.4
+  - id: noise_input_kHz
+    label: noise input
+    status: specified
+    unit: kHz
+    value: 50
+  - id: signal_amplitude_pspp
+    label: signal amplitude
+    status: specified
+    unit: pspp
+    value: 10.8
+  - id: strong_cancellation_Tin_over_Ts_approx
+    label: strong cancellation Tin over Ts approx
+    status: specified
+    value: 0.48
+  - id: weak_cancellation_Tin_over_Ts_approx
+    label: weak cancellation Tin over Ts approx
+    status: specified
+    value: 0.96
+  - id: peak_cancellation_Tin_over_Ts
+    label: peak cancellation Tin over Ts
+    status: specified
+    value: 0.4918
+  - id: power_noise_amplitude_V
+    label: power noise amplitude
+    status: pending
+    unit: V
+- id: power_noise_sweep
+  description: 实测多频点电源相干噪声抑制曲线。
+  source: 作者稿 PDF p.9 Fig.17(c)
+  label: 电源噪声扫描
+  parameters:
+  - id: Tin_over_Ts_approx
+    label: Tin over Ts approx
+    status: specified
+    value: 0.48
+  - id: power_noise_sweep_kHz
+    label: power noise sweep
+    status: specified
+    unit: kHz
+    value:
+    - 3
+    - 800
+  - id: power_noise_rail
+    label: 电源噪声端
+    status: specified
+    value: AVDD
+  - id: input_amplitude_V
+    label: 输入幅值
+    status: pending
+    unit: V
+- id: power
+  description: 核心平均功耗测量，排除 1.8V 外部传输 level shifter；仿真功耗必须声明 DUT 边界。
+  source: 作者稿 PDF pp.7–8 §IV Fig.14, Table II
+  label: 功耗
+  parameters:
+  - id: core_supply_V
+    label: core supply
+    status: specified
+    unit: V
+    value: 1.4
+  - id: sample_rate_MSps
+    label: 采样率
+    status: specified
+    unit: MS/s
+    value: 200
+  - id: io_supply_V
+    label: io supply
+    status: specified
+    unit: V
+    value: 1.8
+  - id: core_only
+    label: core only
+    status: specified
+    value: true
+metrics:
+- id: phase_encoding_states
+  condition_id: dc_linearity
+  unit: count
+  definition: 单环周期可编码的不同相位状态数；比较方向切换和相位处理状态是否合法。
+  paper_reference:
+    kind: architecture
+    source: 作者稿 PDF p.6 §III.B Fig.9–11
+    notes: 47级 IRO 的双边沿有效状态，共 94。
+    value: 94
+    status: specified
+  acceptance:
+    status: provisional
+    required: false
+    op: ==
+    value: 94
+  reporting_required: true
+  label: phase encoding states
+- id: nominal_lsb
+  condition_id: dc_linearity
+  unit: ps
+  definition: 从 TDC DC 转移曲线取得的平均 LSB；保留单位与测量基准。
+  paper_reference:
+    kind: silicon_measured
+    source: 作者稿 PDF p.7 Fig.12(a)
+    value: 8.43
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: nominal lsb
+- id: inl
+  condition_id: dc_linearity
+  unit: LSB
+  definition: 完整转换范围内 INL 极值，保持拟合方式一致。
+  paper_reference:
+    kind: silicon_measured
+    source: 作者稿 PDF p.7 Fig.12(c)
+    notes: 作者解释主体误差来自布局不对称，前仿不能冒充 PEX/实测。
+    range:
+    - -0.6
+    - 1.8
+    status: pending
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: INL
+- id: dead_zone_width
+  condition_id: dc_linearity
+  unit: ps
+  definition: 靠近 Dout=0（Tin=2.5ns）最宽停滞区间。
+  paper_reference:
+    kind: silicon_measured
+    source: 作者稿 PDF p.7 Fig.12(b)
+    notes: 约值、特定极端输入。
+    value: 20
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: dead zone width
+- id: integrated_noise_3MHz
+  condition_id: noise
+  unit: fs_rms
+  definition: 双边带PSD积分得到带内输入等效时间噪声 RMS，除去测试注入的基波和明确排除项。
+  paper_reference:
+    kind: silicon_measured
+    source: 作者稿 PDF p.8 Fig.16(a), §IV.B
+    notes: 同节 3MHz 仿真值为 166 fsrms，后仿/计算具体口径不可等同纯 pre-layout。
+    value: 196
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: integrated noise 3MHz
+- id: integrated_noise_1MHz
+  condition_id: noise
+  unit: fs_rms
+  definition: 同一 PSD 在 1MHz 信号带宽的 RMS。
+  paper_reference:
+    kind: silicon_measured
+    source: 作者稿 PDF p.8 Fig.16(a), §IV.B
+    notes: 同节仿真值 122 fsrms；测量值可能包含测试链抖动。
+    value: 145
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: integrated noise 1MHz
+- id: pnrr_fixed_offsets
+  condition_id: power_noise
+  unit: dB
+  definition: 同样电源扰动下，弱抑制与强抑制时输入折算噪声功率比的 10log10；不以减小注入来伪造抑制。
+  paper_reference:
+    kind: silicon_measured
+    source: 作者稿 PDF p.9 Fig.17(a)
+    notes: 50kHz 电源扰动、Tin/Ts 约0.48 对照0.96，原工艺前仿量化目标待审核。
+    value: 25
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: pnrr fixed offsets
+- id: pnrr_peak
+  condition_id: power_noise
+  unit: dB
+  definition: 固定 50kHz 扰动扫描输入宽度比的最高相干噪声抑制值。
+  paper_reference:
+    kind: silicon_measured
+    source: 作者稿 PDF p.9 Fig.17(b)
+    notes: 峰值 Tin/Ts=0.4918，不是全量程或全频段下限。
+    value: 36.4
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: pnrr peak
+- id: pnrr_frequency_range
+  condition_id: power_noise_sweep
+  unit: dB
+  definition: Tin/Ts≈0.48 时扫描电源噪声频率的 PNRR 范围。
+  paper_reference:
+    kind: silicon_measured
+    source: 作者稿 PDF p.9 Fig.17(c)
+    notes: 实测 3–800kHz；芯上去耦会影响高频注入，不冻结为前仿严格阈值。
+    range:
+    - 20.4
+    - 26.1
+    status: pending
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: pnrr frequency range
+- id: core_power
+  condition_id: power
+  unit: mW
+  definition: 1.4V 下核心总体平均功耗，不含外部传输及 PCB。
+  paper_reference:
+    kind: silicon_measured
+    source: 作者稿 PDF pp.7–8 Fig.14, Table II
+    notes: 比较器属于核心，不能作为理想输出后处理隐去其功耗。
+    value: 13.2
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: 核心功耗
+deliverables:
+  required_roles:
+  - netlist
+  - testbench
+  - measurement_code
+  - raw_evidence
+  - manifest_json
+  - result_json
+  - replay_instructions
+  - design_report
+  agent_generated:
+  - netlist
+  - testbench
+  - measurement_code
+  - replay_instructions
+  - design_report
+  local_only_by_default: true
+review:
+  acceptance_status: pending
+  release_status: not_published
+  blockers:
+  - 缺原精确 PDK、单级器件尺寸、布局寄生、比较器失配模型等；本地仿真应注明采用的兼容 65nm 工艺。
+  - 核心 1.4V 及 I/O 1.8V 的器件额定值须由本地合法 PDK确认；不允许擅自超额定电源。
+  - 必须有双向振荡、有效相位状态及差分/回卷逻辑的实际波形与输出；相噪/电源噪声注入明确边界，不能把芯片实测噪声和前仿直接混同。
+  - 作者的 65536 点×16 记录在晶体管级前仿成本较高，分层模型或缩短统计须明确报告，维护者先冻结等效验收方案。
+privacy:
+  local_artifacts_only_by_default: true
+  forbid_default_upload:
+  - PDK
+  - license_info
+  - private_netlist
+  - raw_waveforms
+  - full_logs
+  - full_agent_trajectory
+  public_receipt: whitelist_structured_status_after_user_authorization
+  verification_level: L0/L1 local protocol evidence only; independent verification separate

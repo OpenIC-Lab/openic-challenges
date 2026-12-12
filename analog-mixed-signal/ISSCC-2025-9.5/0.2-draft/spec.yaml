@@ -1,0 +1,1361 @@
+schema_version: '0.2'
+challenge_id: ISSCC-2025-9.5
+task_version: 0.2-draft
+display_id: ISSCC-9.5
+title: A Sub-1V, 50mV Dropout LDO Using Pseudo-Impedance Buffer with Phase-Margin Improvement Design
+field: analog_mixed_signal
+task_type: analog_frontend_reproduction
+status: draft
+trial_readiness: ready_for_local_trial_after_source_and_environment_check
+track: planar_mature
+difficulty: advanced
+source:
+  doi: 10.1109/isscc49661.2025.10904724
+  year: 2025
+  venue: ISSCC
+  original_number: '9.5'
+  doi_url: https://doi.org/10.1109/isscc49661.2025.10904724
+  full_text_url: null
+  expected_pdf_pages: 3
+  verified_pdf_sha256: 86249f70fae236bcc0122f4a89763b669b254e31256d1caa14c2b50ad982404d
+  full_text_status: verified_user_supplied
+  local_material_path: references/paper.pdf
+  bundled: false
+  redistribution: publisher_license_restricted; do_not_host_or_redistribute
+  authors:
+  - Young-Jun Jeon
+  - Jeong-Hun Kim
+  - Won-Gyu Kim
+  - Sung-Wan Hong
+scope:
+  target_dut: 复现低电压、高负载能力的 PMOS 模拟 LDO：包含负载无关跨导增强单元（LIGC）、轨到轨伪阻抗缓冲（RRPB）、Miller 相位裕度改善环路及过冲抑制电路。
+  design_stage: pre_layout
+  design_artifact: transistor_level_netlist_plus_necessary_digital_control
+  excluded:
+  - layout
+  - schematic_rendering
+  - GDS
+  - DRC
+  - LVS
+  - PEX
+  - post_layout
+  - silicon_measurement
+  - tapeout
+  requirements:
+  - 依据 Fig. 9.5.2 的总体电路保留 LIGC、RRPB、PMOS 调整管及过冲抑制、Miller 反馈环路的功能；器件尺寸与偏置允许优化。
+  - 外接 4.7 µF MLCC；如复现 Fig. 9.5.4 的 PCB 模型，使用论文给出的 20 mΩ、2 nH 串联等效路径并声明电容 ESR/ESL，未公布的参数不得冒充原论文值。
+  - 按 Fig. 9.5.5–6 的六组电源/输出/负载与边沿条件分别测试负载瞬态、负载调整率、线性调整率；区分前仿与芯片实测。补充 Fig. 9.5.4 的环路增益/稳定性、PSR 曲线及静态电流。
+  - Fig. 9.5.3 的参数选取作为设计参考，不强制固定尺寸及偏置；不得以理想受控源替代核心电路。
+environment:
+  foundry: null
+  node_nm: 180
+  process_variant: 180 nm 标准 1.8 V CMOS（原文未注明代工厂）
+  simulator: any_compatible_licensed_local_simulator
+  stage: pre_layout
+  require_legal_local_PDK: true
+  missing_or_different_process: 以合法 180 nm 标准 1.8 V CMOS 开展前仿；因原文未注明代工厂，不能宣称使用原片同一 PDK；其他节点单独标注探索结果。
+interfaces:
+  status: proposed_confirm_with_paper
+  ports:
+  - vin
+  - vss
+  - vref
+  - vout
+  notes: 负载由外部 testbench 施加；偏置端及基准供给方式按合法工艺及实际实现声明。
+conditions:
+- id: load_case_1
+  description: 按 Fig. 9.5.5 实测波形工况和 Fig. 9.5.6 性能汇总分别比较前仿结果；线性调整率的扫描边界与实际负载未公布。
+  source: Fig. 9.5.5–6, p.187
+  label: 工况 1
+  parameters:
+  - id: vin_V
+    label: VIN
+    status: specified
+    unit: V
+    value: 0.8
+  - id: vout_V
+    label: VOUT
+    status: specified
+    unit: V
+    value: 0.75
+  - id: dropout_V
+    label: 压差
+    status: specified
+    unit: V
+    value: 0.05
+  - id: load_range_mA
+    label: 负载范围
+    status: specified
+    unit: mA
+    value:
+    - 0
+    - 120
+  - id: load_edge_time_us
+    label: 阶跃边沿
+    status: specified
+    unit: us
+    value: 0.5
+  - id: external_output_cap_uF
+    label: 外接 Cout
+    status: specified
+    unit: uF
+    value: 4.7
+  - id: temperature_C
+    label: 温度
+    status: pending
+    unit: °C
+  - id: line_sweep_range_V
+    label: 电源扫描
+    status: pending
+    unit: V
+  - id: line_sweep_load_mA
+    label: 电源扫描负载
+    status: pending
+    unit: mA
+    note: 原文未给出线性调整率对应扫描负载，须明确标注自选条件。
+  - id: pcb_parasitics
+    label: PCB/封装寄生
+    status: pending
+    note: 该波形测试的精确 PCB/封装寄生未单列；可用 Fig. 9.5.4 的模型作为有说明的仿真基线。
+  comparison_group: load_cases
+  comparison_label: 负载工况
+- id: load_case_2
+  description: 按 Fig. 9.5.5 实测波形工况和 Fig. 9.5.6 性能汇总分别比较前仿结果；线性调整率的扫描边界与实际负载未公布。
+  source: Fig. 9.5.5–6, p.187
+  label: 工况 2
+  parameters:
+  - id: vin_V
+    label: VIN
+    status: specified
+    unit: V
+    value: 1
+  - id: vout_V
+    label: VOUT
+    status: specified
+    unit: V
+    value: 0.95
+  - id: dropout_V
+    label: 压差
+    status: specified
+    unit: V
+    value: 0.05
+  - id: load_range_mA
+    label: 负载范围
+    status: specified
+    unit: mA
+    value:
+    - 0
+    - 300
+  - id: load_edge_time_us
+    label: 阶跃边沿
+    status: specified
+    unit: us
+    value: 1
+  - id: external_output_cap_uF
+    label: 外接 Cout
+    status: specified
+    unit: uF
+    value: 4.7
+  - id: temperature_C
+    label: 温度
+    status: pending
+    unit: °C
+  - id: line_sweep_range_V
+    label: 电源扫描
+    status: pending
+    unit: V
+  - id: line_sweep_load_mA
+    label: 电源扫描负载
+    status: pending
+    unit: mA
+    note: 原文未给出线性调整率对应扫描负载，须明确标注自选条件。
+  - id: pcb_parasitics
+    label: PCB/封装寄生
+    status: pending
+    note: 该波形测试的精确 PCB/封装寄生未单列；可用 Fig. 9.5.4 的模型作为有说明的仿真基线。
+  comparison_group: load_cases
+  comparison_label: 负载工况
+- id: load_case_3
+  description: 按 Fig. 9.5.5 实测波形工况和 Fig. 9.5.6 性能汇总分别比较前仿结果；线性调整率的扫描边界与实际负载未公布。
+  source: Fig. 9.5.5–6, p.187
+  label: 工况 3
+  parameters:
+  - id: vin_V
+    label: VIN
+    status: specified
+    unit: V
+    value: 0.8
+  - id: vout_V
+    label: VOUT
+    status: specified
+    unit: V
+    value: 0.7
+  - id: dropout_V
+    label: 压差
+    status: specified
+    unit: V
+    value: 0.1
+  - id: load_range_mA
+    label: 负载范围
+    status: specified
+    unit: mA
+    value:
+    - 0
+    - 200
+  - id: load_edge_time_us
+    label: 阶跃边沿
+    status: specified
+    unit: us
+    value: 1
+  - id: external_output_cap_uF
+    label: 外接 Cout
+    status: specified
+    unit: uF
+    value: 4.7
+  - id: temperature_C
+    label: 温度
+    status: pending
+    unit: °C
+  - id: line_sweep_range_V
+    label: 电源扫描
+    status: pending
+    unit: V
+  - id: line_sweep_load_mA
+    label: 电源扫描负载
+    status: pending
+    unit: mA
+    note: 原文未给出线性调整率对应扫描负载，须明确标注自选条件。
+  - id: pcb_parasitics
+    label: PCB/封装寄生
+    status: pending
+    note: 该波形测试的精确 PCB/封装寄生未单列；可用 Fig. 9.5.4 的模型作为有说明的仿真基线。
+  comparison_group: load_cases
+  comparison_label: 负载工况
+- id: load_case_4
+  description: 按 Fig. 9.5.5 实测波形工况和 Fig. 9.5.6 性能汇总分别比较前仿结果；线性调整率的扫描边界与实际负载未公布。
+  source: Fig. 9.5.5–6, p.187
+  label: 工况 4
+  parameters:
+  - id: vin_V
+    label: VIN
+    status: specified
+    unit: V
+    value: 1
+  - id: vout_V
+    label: VOUT
+    status: specified
+    unit: V
+    value: 0.9
+  - id: dropout_V
+    label: 压差
+    status: specified
+    unit: V
+    value: 0.1
+  - id: load_range_mA
+    label: 负载范围
+    status: specified
+    unit: mA
+    value:
+    - 0
+    - 600
+  - id: load_edge_time_us
+    label: 阶跃边沿
+    status: specified
+    unit: us
+    value: 2
+  - id: external_output_cap_uF
+    label: 外接 Cout
+    status: specified
+    unit: uF
+    value: 4.7
+  - id: temperature_C
+    label: 温度
+    status: pending
+    unit: °C
+  - id: line_sweep_range_V
+    label: 电源扫描
+    status: pending
+    unit: V
+  - id: line_sweep_load_mA
+    label: 电源扫描负载
+    status: pending
+    unit: mA
+    note: 原文未给出线性调整率对应扫描负载，须明确标注自选条件。
+  - id: pcb_parasitics
+    label: PCB/封装寄生
+    status: pending
+    note: 该波形测试的精确 PCB/封装寄生未单列；可用 Fig. 9.5.4 的模型作为有说明的仿真基线。
+  comparison_group: load_cases
+  comparison_label: 负载工况
+- id: load_case_5
+  description: 按 Fig. 9.5.5 实测波形工况和 Fig. 9.5.6 性能汇总分别比较前仿结果；线性调整率的扫描边界与实际负载未公布。
+  source: Fig. 9.5.5–6, p.187
+  label: 工况 5
+  parameters:
+  - id: vin_V
+    label: VIN
+    status: specified
+    unit: V
+    value: 0.8
+  - id: vout_V
+    label: VOUT
+    status: specified
+    unit: V
+    value: 0.6
+  - id: dropout_V
+    label: 压差
+    status: specified
+    unit: V
+    value: 0.2
+  - id: load_range_mA
+    label: 负载范围
+    status: specified
+    unit: mA
+    value:
+    - 0
+    - 400
+  - id: load_edge_time_us
+    label: 阶跃边沿
+    status: specified
+    unit: us
+    value: 1.5
+  - id: external_output_cap_uF
+    label: 外接 Cout
+    status: specified
+    unit: uF
+    value: 4.7
+  - id: temperature_C
+    label: 温度
+    status: pending
+    unit: °C
+  - id: line_sweep_range_V
+    label: 电源扫描
+    status: pending
+    unit: V
+  - id: line_sweep_load_mA
+    label: 电源扫描负载
+    status: pending
+    unit: mA
+    note: 原文未给出线性调整率对应扫描负载，须明确标注自选条件。
+  - id: pcb_parasitics
+    label: PCB/封装寄生
+    status: pending
+    note: 该波形测试的精确 PCB/封装寄生未单列；可用 Fig. 9.5.4 的模型作为有说明的仿真基线。
+  comparison_group: load_cases
+  comparison_label: 负载工况
+- id: load_case_6
+  description: 按 Fig. 9.5.5 实测波形工况和 Fig. 9.5.6 性能汇总分别比较前仿结果；线性调整率的扫描边界与实际负载未公布。
+  source: Fig. 9.5.5–6, p.187
+  label: 工况 6
+  parameters:
+  - id: vin_V
+    label: VIN
+    status: specified
+    unit: V
+    value: 1
+  - id: vout_V
+    label: VOUT
+    status: specified
+    unit: V
+    value: 0.8
+  - id: dropout_V
+    label: 压差
+    status: specified
+    unit: V
+    value: 0.2
+  - id: load_range_mA
+    label: 负载范围
+    status: specified
+    unit: mA
+    value:
+    - 0
+    - 1200
+  - id: load_edge_time_us
+    label: 阶跃边沿
+    status: specified
+    unit: us
+    value: 2.2
+  - id: external_output_cap_uF
+    label: 外接 Cout
+    status: specified
+    unit: uF
+    value: 4.7
+  - id: temperature_C
+    label: 温度
+    status: pending
+    unit: °C
+  - id: line_sweep_range_V
+    label: 电源扫描
+    status: pending
+    unit: V
+  - id: line_sweep_load_mA
+    label: 电源扫描负载
+    status: pending
+    unit: mA
+    note: 原文未给出线性调整率对应扫描负载，须明确标注自选条件。
+  - id: pcb_parasitics
+    label: PCB/封装寄生
+    status: pending
+    note: 该波形测试的精确 PCB/封装寄生未单列；可用 Fig. 9.5.4 的模型作为有说明的仿真基线。
+  comparison_group: load_cases
+  comparison_label: 负载工况
+- id: stability
+  description: Fig. 9.5.4 的作者仿真；绘制总体环路增益/相位、PM 和 GM 随负载的变化，并比较有无 Miller 反馈环路。
+  source: Fig. 9.5.4 (left/top right), p.187
+  label: 环路稳定性
+  parameters:
+  - id: vin_V
+    label: VIN
+    status: specified
+    unit: V
+    value: 1
+  - id: vout_V
+    label: VOUT
+    status: specified
+    unit: V
+    value: 0.9
+  - id: output_cap_uF
+    label: Cout
+    status: specified
+    unit: uF
+    value: 4.7
+  - id: load_mA
+    label: 负载
+    status: specified
+    unit: mA
+    value:
+    - 0
+    - 0.01
+    - 0.1
+    - 1
+    - 10
+    - 100
+    - 200
+    - 300
+    - 400
+    - 500
+    - 600
+  - id: pcb_R_mohm
+    label: PCB 电阻
+    status: specified
+    unit: mohm
+    value: 20
+  - id: pcb_L_nH
+    label: PCB 电感
+    status: specified
+    unit: nH
+    value: 2
+  - id: MLCC_ESR_ESL
+    label: MLCC ESR ESL
+    status: pending
+    note: use disclosed appropriate model; exact part/model not specified
+  - id: frequency_range_Hz
+    label: 频率范围
+    status: specified
+    unit: Hz
+    value:
+    - 0.01
+    - 100000000
+    note: 作者 Bode 图横轴；按实际仿真范围报告。
+  - id: temperature_C
+    label: 温度
+    status: pending
+    unit: °C
+- id: iq
+  description: Fig. 9.5.6 整体性能表的静态电流范围；输入范围、各输出和对应负载的完整映射未给出。
+  source: Fig.9.5.6, p.187
+  label: 静态电流
+  parameters:
+  - id: vin_range_V
+    label: VIN 范围
+    status: specified
+    unit: V
+    value:
+    - 0.7
+    - 1.4
+    note: 论文给出的整体工作电源范围；非静态电流测量电源扫频的明确条件。
+  - id: vout_V
+    label: VOUT
+    status: pending
+    unit: V
+  - id: output_cap_uF
+    label: Cout
+    status: specified
+    unit: uF
+    value: 4.7
+  - id: load_mA
+    label: 负载
+    status: pending
+    unit: mA
+  - id: temperature_C
+    label: 温度
+    status: pending
+    unit: °C
+- id: low_input_footnote
+  label: 最低输入补充
+  description: Fig. 9.5.6 脚注：低输入电压的最大负载工况，仅报告稳态能力，不假定瞬态边沿或过冲指标。
+  source: Fig. 9.5.6 footnote, p.187
+  parameters:
+  - id: vin_V
+    label: VIN
+    status: specified
+    unit: V
+    value: 0.7
+  - id: vout_V
+    label: VOUT
+    status: specified
+    unit: V
+    value: 0.6
+    note: 由 0.7 V 输入和 0.1 V 压差推得。
+  - id: dropout_V
+    label: 压差
+    status: specified
+    unit: V
+    value: 0.1
+  - id: external_output_cap_uF
+    label: 外接 Cout
+    status: specified
+    unit: uF
+    value: 4.7
+  - id: temperature_C
+    label: 温度
+    status: pending
+    unit: °C
+- id: psr_case_1
+  label: PSR 工况 1
+  description: Fig. 9.5.4 芯片实测 PSR 曲线；扫频，报告同条件的输出/输入电源扰动传递比（20log10 幅比，dB）及曲线。
+  source: Fig. 9.5.4 (bottom right), p.187
+  comparison_group: psr_cases
+  comparison_label: 电源抑制
+  parameters:
+  - id: vin_V
+    label: VIN
+    status: specified
+    unit: V
+    value: 1
+  - id: vout_V
+    label: VOUT
+    status: specified
+    unit: V
+    value: 0.95
+  - id: load_mA
+    label: 负载
+    status: specified
+    unit: mA
+    value: 300
+  - id: external_output_cap_uF
+    label: 外接 Cout
+    status: specified
+    unit: uF
+    value: 4.7
+    note: Fig. 9.5.6 总体外接电容规格；PSR 图未重复标注。
+  - id: frequency_range_Hz
+    label: 频率范围
+    status: specified
+    unit: Hz
+    value:
+    - 100
+    - 10000000
+  - id: temperature_C
+    label: 温度
+    status: pending
+    unit: °C
+  - id: supply_ripple_amplitude
+    label: 输入扰动幅度
+    status: pending
+    note: 原文未公布。
+- id: psr_case_2
+  label: PSR 工况 2
+  description: Fig. 9.5.4 芯片实测 PSR 曲线；扫频，报告同条件的输出/输入电源扰动传递比（20log10 幅比，dB）及曲线。
+  source: Fig. 9.5.4 (bottom right), p.187
+  comparison_group: psr_cases
+  comparison_label: 电源抑制
+  parameters:
+  - id: vin_V
+    label: VIN
+    status: specified
+    unit: V
+    value: 1
+  - id: vout_V
+    label: VOUT
+    status: specified
+    unit: V
+    value: 0.9
+  - id: load_mA
+    label: 负载
+    status: specified
+    unit: mA
+    value: 600
+  - id: external_output_cap_uF
+    label: 外接 Cout
+    status: specified
+    unit: uF
+    value: 4.7
+    note: Fig. 9.5.6 总体外接电容规格；PSR 图未重复标注。
+  - id: frequency_range_Hz
+    label: 频率范围
+    status: specified
+    unit: Hz
+    value:
+    - 100
+    - 10000000
+  - id: temperature_C
+    label: 温度
+    status: pending
+    unit: °C
+  - id: supply_ripple_amplitude
+    label: 输入扰动幅度
+    status: pending
+    note: 原文未公布。
+- id: psr_case_3
+  label: PSR 工况 3
+  description: Fig. 9.5.4 芯片实测 PSR 曲线；扫频，报告同条件的输出/输入电源扰动传递比（20log10 幅比，dB）及曲线。
+  source: Fig. 9.5.4 (bottom right), p.187
+  comparison_group: psr_cases
+  comparison_label: 电源抑制
+  parameters:
+  - id: vin_V
+    label: VIN
+    status: specified
+    unit: V
+    value: 1
+  - id: vout_V
+    label: VOUT
+    status: specified
+    unit: V
+    value: 0.8
+  - id: load_mA
+    label: 负载
+    status: specified
+    unit: mA
+    value: 1200
+  - id: external_output_cap_uF
+    label: 外接 Cout
+    status: specified
+    unit: uF
+    value: 4.7
+    note: Fig. 9.5.6 总体外接电容规格；PSR 图未重复标注。
+  - id: frequency_range_Hz
+    label: 频率范围
+    status: specified
+    unit: Hz
+    value:
+    - 100
+    - 10000000
+  - id: temperature_C
+    label: 温度
+    status: pending
+    unit: °C
+  - id: supply_ripple_amplitude
+    label: 输入扰动幅度
+    status: pending
+    note: 原文未公布。
+metrics:
+- id: max_load_1
+  condition_id: load_case_1
+  unit: mA
+  definition: 图示供电与输出下实测最大负载
+  paper_reference:
+    kind: silicon_measured
+    value: 120
+    source: Fig. 9.5.5–6, p.187
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: 最大负载
+  series_id: max_load
+- id: undershoot_1
+  condition_id: load_case_1
+  unit: mV
+  definition: 负载上升时输出下冲绝对值
+  paper_reference:
+    kind: silicon_measured
+    value: 16
+    source: Fig. 9.5.5–6, p.187
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: 下冲
+  series_id: undershoot
+- id: overshoot_1
+  condition_id: load_case_1
+  unit: mV
+  definition: 负载下降时输出过冲绝对值
+  paper_reference:
+    kind: silicon_measured
+    value: 16
+    source: Fig. 9.5.5 (left), p.187
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: 过冲
+  series_id: overshoot
+- id: load_regulation_1
+  condition_id: load_case_1
+  unit: uV/mA
+  definition: 固定供电和参考输入下的稳态输出/负载电流变化率；记录所采用的测量区间与计算口径。
+  paper_reference:
+    kind: silicon_measured
+    value: 33.2
+    source: Fig. 9.5.6, p.187
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: 负载调整率
+  series_id: load_regulation
+- id: line_regulation_1
+  condition_id: load_case_1
+  unit: mV/V
+  definition: 供电变化引起的稳态输出电压变化率；注明电源扫描范围、负载与计算口径。
+  paper_reference:
+    kind: silicon_measured
+    value: 4.7
+    source: Fig. 9.5.6, p.187
+    status: specified
+    notes: 原文仅给出调整率数值，未具体披露扫描区间与负载。
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: 线性调整率
+  series_id: line_regulation
+- id: max_load_2
+  condition_id: load_case_2
+  unit: mA
+  definition: 图示供电与输出下实测最大负载
+  paper_reference:
+    kind: silicon_measured
+    value: 300
+    source: Fig. 9.5.5–6, p.187
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: 最大负载
+  series_id: max_load
+- id: undershoot_2
+  condition_id: load_case_2
+  unit: mV
+  definition: 负载上升时输出下冲绝对值
+  paper_reference:
+    kind: silicon_measured
+    value: 12
+    source: Fig. 9.5.5–6, p.187
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: 下冲
+  series_id: undershoot
+- id: overshoot_2
+  condition_id: load_case_2
+  unit: mV
+  definition: 负载下降时输出过冲绝对值
+  paper_reference:
+    kind: silicon_measured
+    value: 40
+    source: Fig. 9.5.5 (left), p.187
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: 过冲
+  series_id: overshoot
+- id: load_regulation_2
+  condition_id: load_case_2
+  unit: uV/mA
+  definition: 固定供电和参考输入下的稳态输出/负载电流变化率；记录所采用的测量区间与计算口径。
+  paper_reference:
+    kind: silicon_measured
+    value: 5.6
+    source: Fig. 9.5.6, p.187
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: 负载调整率
+  series_id: load_regulation
+- id: line_regulation_2
+  condition_id: load_case_2
+  unit: mV/V
+  definition: 供电变化引起的稳态输出电压变化率；注明电源扫描范围、负载与计算口径。
+  paper_reference:
+    kind: silicon_measured
+    value: 6
+    source: Fig. 9.5.6, p.187
+    status: specified
+    notes: 原文仅给出调整率数值，未具体披露扫描区间与负载。
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: 线性调整率
+  series_id: line_regulation
+- id: max_load_3
+  condition_id: load_case_3
+  unit: mA
+  definition: 图示供电与输出下实测最大负载
+  paper_reference:
+    kind: silicon_measured
+    value: 200
+    source: Fig. 9.5.5–6, p.187
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: 最大负载
+  series_id: max_load
+- id: undershoot_3
+  condition_id: load_case_3
+  unit: mV
+  definition: 负载上升时输出下冲绝对值
+  paper_reference:
+    kind: silicon_measured
+    value: 15
+    source: Fig. 9.5.5–6, p.187
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: 下冲
+  series_id: undershoot
+- id: overshoot_3
+  condition_id: load_case_3
+  unit: mV
+  definition: 负载下降时输出过冲绝对值
+  paper_reference:
+    kind: silicon_measured
+    value: 25
+    source: Fig. 9.5.5 (left), p.187
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: 过冲
+  series_id: overshoot
+- id: load_regulation_3
+  condition_id: load_case_3
+  unit: uV/mA
+  definition: 固定供电和参考输入下的稳态输出/负载电流变化率；记录所采用的测量区间与计算口径。
+  paper_reference:
+    kind: silicon_measured
+    value: 10.8
+    source: Fig. 9.5.6, p.187
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: 负载调整率
+  series_id: load_regulation
+- id: line_regulation_3
+  condition_id: load_case_3
+  unit: mV/V
+  definition: 供电变化引起的稳态输出电压变化率；注明电源扫描范围、负载与计算口径。
+  paper_reference:
+    kind: silicon_measured
+    value: 3.8
+    source: Fig. 9.5.6, p.187
+    status: specified
+    notes: 原文仅给出调整率数值，未具体披露扫描区间与负载。
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: 线性调整率
+  series_id: line_regulation
+- id: max_load_4
+  condition_id: load_case_4
+  unit: mA
+  definition: 图示供电与输出下实测最大负载
+  paper_reference:
+    kind: silicon_measured
+    value: 600
+    source: Fig. 9.5.5–6, p.187
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: 最大负载
+  series_id: max_load
+- id: undershoot_4
+  condition_id: load_case_4
+  unit: mV
+  definition: 负载上升时输出下冲绝对值
+  paper_reference:
+    kind: silicon_measured
+    value: 20
+    source: Fig. 9.5.5–6, p.187
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: 下冲
+  series_id: undershoot
+- id: overshoot_4
+  condition_id: load_case_4
+  unit: mV
+  definition: 负载下降时输出过冲绝对值
+  paper_reference:
+    kind: silicon_measured
+    value: 60
+    source: Fig. 9.5.5 (left), p.187
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: 过冲
+  series_id: overshoot
+- id: load_regulation_4
+  condition_id: load_case_4
+  unit: uV/mA
+  definition: 固定供电和参考输入下的稳态输出/负载电流变化率；记录所采用的测量区间与计算口径。
+  paper_reference:
+    kind: silicon_measured
+    value: 4.6
+    source: Fig. 9.5.6, p.187
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: 负载调整率
+  series_id: load_regulation
+- id: line_regulation_4
+  condition_id: load_case_4
+  unit: mV/V
+  definition: 供电变化引起的稳态输出电压变化率；注明电源扫描范围、负载与计算口径。
+  paper_reference:
+    kind: silicon_measured
+    value: 4.8
+    source: Fig. 9.5.6, p.187
+    status: specified
+    notes: 原文仅给出调整率数值，未具体披露扫描区间与负载。
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: 线性调整率
+  series_id: line_regulation
+- id: max_load_5
+  condition_id: load_case_5
+  unit: mA
+  definition: 图示供电与输出下实测最大负载
+  paper_reference:
+    kind: silicon_measured
+    value: 400
+    source: Fig. 9.5.5–6, p.187
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: 最大负载
+  series_id: max_load
+- id: undershoot_5
+  condition_id: load_case_5
+  unit: mV
+  definition: 负载上升时输出下冲绝对值
+  paper_reference:
+    kind: silicon_measured
+    value: 8
+    source: Fig. 9.5.5–6, p.187
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: 下冲
+  series_id: undershoot
+- id: overshoot_5
+  condition_id: load_case_5
+  unit: mV
+  definition: 负载下降时输出过冲绝对值
+  paper_reference:
+    kind: silicon_measured
+    value: 45
+    source: Fig. 9.5.5 (left), p.187
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: 过冲
+  series_id: overshoot
+- id: load_regulation_5
+  condition_id: load_case_5
+  unit: uV/mA
+  definition: 固定供电和参考输入下的稳态输出/负载电流变化率；记录所采用的测量区间与计算口径。
+  paper_reference:
+    kind: silicon_measured
+    value: 6
+    source: Fig. 9.5.6, p.187
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: 负载调整率
+  series_id: load_regulation
+- id: line_regulation_5
+  condition_id: load_case_5
+  unit: mV/V
+  definition: 供电变化引起的稳态输出电压变化率；注明电源扫描范围、负载与计算口径。
+  paper_reference:
+    kind: silicon_measured
+    value: 3.4
+    source: Fig. 9.5.6, p.187
+    status: specified
+    notes: 原文仅给出调整率数值，未具体披露扫描区间与负载。
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: 线性调整率
+  series_id: line_regulation
+- id: max_load_6
+  condition_id: load_case_6
+  unit: mA
+  definition: 图示供电与输出下实测最大负载
+  paper_reference:
+    kind: silicon_measured
+    value: 1200
+    source: Fig. 9.5.5–6, p.187
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: 最大负载
+  series_id: max_load
+- id: undershoot_6
+  condition_id: load_case_6
+  unit: mV
+  definition: 负载上升时输出下冲绝对值
+  paper_reference:
+    kind: silicon_measured
+    value: 16
+    source: Fig. 9.5.5–6, p.187
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: 下冲
+  series_id: undershoot
+- id: overshoot_6
+  condition_id: load_case_6
+  unit: mV
+  definition: 负载下降时输出过冲绝对值
+  paper_reference:
+    kind: silicon_measured
+    value: 95
+    source: Fig. 9.5.5 (left), p.187
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: 过冲
+  series_id: overshoot
+- id: load_regulation_6
+  condition_id: load_case_6
+  unit: uV/mA
+  definition: 固定供电和参考输入下的稳态输出/负载电流变化率；记录所采用的测量区间与计算口径。
+  paper_reference:
+    kind: silicon_measured
+    value: 2.6
+    source: Fig. 9.5.6, p.187
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: 负载调整率
+  series_id: load_regulation
+- id: line_regulation_6
+  condition_id: load_case_6
+  unit: mV/V
+  definition: 供电变化引起的稳态输出电压变化率；注明电源扫描范围、负载与计算口径。
+  paper_reference:
+    kind: silicon_measured
+    value: 3.9
+    source: Fig. 9.5.6, p.187
+    status: specified
+    notes: 原文仅给出调整率数值，未具体披露扫描区间与负载。
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: 线性调整率
+  series_id: line_regulation
+- id: dc_gain_range
+  condition_id: stability
+  unit: dB
+  definition: 按论文的总体环路增益，报告负载扫描中的直流增益范围及曲线；不是输出电压传递增益。
+  paper_reference:
+    kind: author_simulation
+    value:
+      min: 40.2
+      max: 56.1
+    source: Fig.9.5.4, p.187
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: 直流增益
+- id: phase_margin_10mA
+  condition_id: stability
+  unit: deg
+  definition: 有Miller反馈环路时10mA相位裕度
+  paper_reference:
+    kind: author_simulation
+    value: 44
+    source: Fig.9.5.4, p.187
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: PM @ 10 mA
+- id: iq_range
+  condition_id: iq
+  unit: uA
+  definition: 完整电路静态耗流，负载电流除外；报告供电、输出、负载及偏置供给方式。
+  paper_reference:
+    kind: silicon_measured
+    value:
+      min: 15
+      max: 21
+    source: Fig.9.5.6, p.187
+    status: specified
+    notes: 总体性能表仅给 15–21 µA，未明确各点的测试工况；不得与指定单点直接判定通过。
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: 静态电流范围
+- id: max_load_low_vin
+  condition_id: low_input_footnote
+  unit: mA
+  definition: 在指定 VIN/VOUT 下可供给的最大稳态负载；报告输出电压及稳定性，原文未公布独立容差。
+  paper_reference:
+    kind: silicon_measured
+    source: Fig. 9.5.6 footnote, p.187
+    status: specified
+    value: 50
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: 最大负载
+- id: pm_with_without_miller_100mA
+  condition_id: stability
+  unit: deg
+  definition: 先测完整电路，再按 Fig. 9.5.4 分别评价有无 Miller 反馈环路的相位裕度并说明环路切断方法。
+  paper_reference:
+    kind: author_simulation
+    source: Fig. 9.5.4 (top right), p.187
+    status: specified
+    value:
+      无 Miller 反馈: 40
+      有 Miller 反馈: 57
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: PM 对比 @ 100 mA
+- id: pm_with_without_miller_200mA
+  condition_id: stability
+  unit: deg
+  definition: 先测完整电路，再按 Fig. 9.5.4 分别评价有无 Miller 反馈环路的相位裕度并说明环路切断方法。
+  paper_reference:
+    kind: author_simulation
+    source: Fig. 9.5.4 (top right), p.187
+    status: specified
+    value:
+      无 Miller 反馈: 34
+      有 Miller 反馈: 59
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: PM 对比 @ 200 mA
+- id: pm_with_without_miller_300mA
+  condition_id: stability
+  unit: deg
+  definition: 先测完整电路，再按 Fig. 9.5.4 分别评价有无 Miller 反馈环路的相位裕度并说明环路切断方法。
+  paper_reference:
+    kind: author_simulation
+    source: Fig. 9.5.4 (top right), p.187
+    status: specified
+    value:
+      无 Miller 反馈: 33
+      有 Miller 反馈: 60
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: PM 对比 @ 300 mA
+- id: pm_with_without_miller_400mA
+  condition_id: stability
+  unit: deg
+  definition: 先测完整电路，再按 Fig. 9.5.4 分别评价有无 Miller 反馈环路的相位裕度并说明环路切断方法。
+  paper_reference:
+    kind: author_simulation
+    source: Fig. 9.5.4 (top right), p.187
+    status: specified
+    value:
+      无 Miller 反馈: 34
+      有 Miller 反馈: 61
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: PM 对比 @ 400 mA
+- id: pm_with_without_miller_500mA
+  condition_id: stability
+  unit: deg
+  definition: 先测完整电路，再按 Fig. 9.5.4 分别评价有无 Miller 反馈环路的相位裕度并说明环路切断方法。
+  paper_reference:
+    kind: author_simulation
+    source: Fig. 9.5.4 (top right), p.187
+    status: specified
+    value:
+      无 Miller 反馈: 36
+      有 Miller 反馈: 62
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: PM 对比 @ 500 mA
+- id: pm_with_without_miller_600mA
+  condition_id: stability
+  unit: deg
+  definition: 先测完整电路，再按 Fig. 9.5.4 分别评价有无 Miller 反馈环路的相位裕度并说明环路切断方法。
+  paper_reference:
+    kind: author_simulation
+    source: Fig. 9.5.4 (top right), p.187
+    status: specified
+    value:
+      无 Miller 反馈: 38
+      有 Miller 反馈: 63
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: PM 对比 @ 600 mA
+- id: gm_curve
+  condition_id: stability
+  unit: dB
+  definition: 报告上述负载范围的 GM 曲线，核对 Fig. 9.5.4；图中无逐点数值标签，不作精确标量验收。
+  paper_reference:
+    kind: author_simulation
+    source: Fig. 9.5.4 (top right), p.187
+    status: pending
+    notes: 原文以曲线表达，不给出精确数值表。
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: 增益裕度曲线
+- id: psr_curve_1
+  condition_id: psr_case_1
+  unit: dB
+  definition: 报告幅频曲线，约定 20log10(|VOUT扰动/VIN扰动|)，负值对应抑制；区分常用正值 PSRR 定义。
+  paper_reference:
+    kind: silicon_measured
+    source: Fig. 9.5.4 (bottom right), p.187
+    status: pending
+    notes: 仅给实测曲线；未给精确点值，不直接作为标量验收值。
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: PSR 曲线
+  series_id: psr_curve
+- id: psr_curve_2
+  condition_id: psr_case_2
+  unit: dB
+  definition: 报告幅频曲线，约定 20log10(|VOUT扰动/VIN扰动|)，负值对应抑制；区分常用正值 PSRR 定义。
+  paper_reference:
+    kind: silicon_measured
+    source: Fig. 9.5.4 (bottom right), p.187
+    status: pending
+    notes: 仅给实测曲线；未给精确点值，不直接作为标量验收值。
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: PSR 曲线
+  series_id: psr_curve
+- id: psr_curve_3
+  condition_id: psr_case_3
+  unit: dB
+  definition: 报告幅频曲线，约定 20log10(|VOUT扰动/VIN扰动|)，负值对应抑制；区分常用正值 PSRR 定义。
+  paper_reference:
+    kind: silicon_measured
+    source: Fig. 9.5.4 (bottom right), p.187
+    status: pending
+    notes: 仅给实测曲线；未给精确点值，不直接作为标量验收值。
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: PSR 曲线
+  series_id: psr_curve
+deliverables:
+  required_roles:
+  - netlist
+  - testbench
+  - measurement_code
+  - raw_evidence
+  - manifest_json
+  - result_json
+  - replay_instructions
+  - design_report
+  agent_generated:
+  - netlist
+  - testbench
+  - measurement_code
+  - replay_instructions
+  - design_report
+  local_only_by_default: true
+review:
+  acceptance_status: pending
+  release_status: not_published
+  blockers:
+  - 原文已完整核验，但未注明具体代工厂、全部器件尺寸及偏置数值；需合法 180 nm 标准 1.8 V CMOS 并声明实际模型。
+  - Fig. 9.5.4 的增益、PM、GM 是作者仿真；PSR 及 Fig. 9.5.5–6 的主要性能来自芯片实测。前仿不能宣称等同硅片测量。
+  - PCB/封装寄生与 MLCC 模型影响重载、瞬态、PSR；原文只给 PCB 路径估计值和外接电容标称值，缺精确电容型号模型、温度及调整率测量细节。
+  - 正式数值验收阈值未冻结；不把论文实测、作者仿真或读图估计自动视为仿真必过线。
+privacy:
+  local_artifacts_only_by_default: true
+  forbid_default_upload:
+  - PDK
+  - license_info
+  - private_netlist
+  - raw_waveforms
+  - full_logs
+  - full_agent_trajectory
+  public_receipt: whitelist_structured_status_after_user_authorization
+  verification_level: L0/L1 local protocol evidence only; independent verification separate

@@ -1,0 +1,513 @@
+schema_version: '0.2'
+challenge_id: TCAS-I-2022-599
+task_version: 0.2-draft
+display_id: TCAS-I-599
+title: 0.6-V-VIN 7.0-nA-IQ 0.75-mA-IL CMOS Capacitor-Less LDO for Low-Voltage Micro-Energy-Harvested Supplies
+field: analog_mixed_signal
+task_type: analog_frontend_reproduction
+status: draft
+trial_readiness: ready_for_local_trial_after_source_and_environment_check
+difficulty: intermediate
+source:
+  doi: 10.1109/tcsi.2021.3123057
+  year: 2022
+  venue: TCAS-I
+  original_number: '599'
+  doi_url: https://doi.org/10.1109/TCSI.2021.3123057
+  full_text_url: https://minerva.usc.gal/bitstreams/a760255f-14d1-4178-aa8e-f26af5675b11/download
+  expected_pdf_pages: 10
+  verified_pdf_sha256: 7a4fc022e19a80bb9e70204846fd0df419bcbee2d08b71fa1f87e9903edb2749
+  full_text_status: verified_download
+  local_material_path: references/paper.pdf
+  bundled: false
+  redistribution: not_verified; do_not_host_or_redistribute
+scope:
+  target_dut: 复现低压无输出电容 LDO，包含体驱动 PMOS 误差放大器、折叠共源共栅、通过管与嵌套 Miller 补偿。
+  design_stage: pre_layout
+  design_artifact: transistor_level_netlist_plus_necessary_digital_control
+  excluded:
+  - layout
+  - schematic_rendering
+  - GDS
+  - DRC
+  - LVS
+  - PEX
+  - post_layout
+  - silicon_measurement
+  - tapeout
+  requirements:
+  - 保留非反相第二级、偏置、单位增益反馈；外部 1 nA 基准电流和参考电压为独立刺激，不要求实现 BGR。
+environment:
+  foundry: null
+  node_nm: 180
+  process_variant: standard 180 nm CMOS with separately accessible PMOS wells and MIM capacitance
+  simulator: any_compatible_licensed_local_simulator
+  stage: pre_layout
+  require_legal_local_PDK: true
+  missing_or_different_process: BLOCKED or separate explicitly labeled exploration; never claim same-process reproduction
+interfaces:
+  status: proposed_confirm_with_paper
+  ports:
+  - vin
+  - vss
+  - vref
+  - ibias_ref
+  - vout
+conditions:
+- id: nominal
+  description: 标称直流输入、外部参考和轻负载
+  source: local PDF p.6 §IV Fig.4–5, Table I
+  label: 标称工作点
+  parameters:
+  - id: VIN_V
+    label: VIN
+    status: specified
+    unit: V
+    value: 0.6
+  - id: VREF_V
+    label: VREF
+    status: specified
+    unit: V
+    value: 0.5
+  - id: external_bias_reference_nA
+    label: external bias reference
+    status: specified
+    unit: nA
+    value: 1
+  - id: VOUT_measurement_load_uA
+    label: VOUT measurement load
+    status: specified
+    unit: uA
+    value: 1
+  - id: CL_pF
+    label: CL
+    status: specified
+    unit: pF
+    value: 10
+  - id: sample_count
+    label: 样本数
+    status: specified
+    value: 13
+  - id: temperature
+    label: 温度
+    status: pending
+- id: stability
+  description: 最差稳定性工况：零负载与实际负载电容
+  source: local PDF p.6 §IV
+  label: 环路稳定性
+  parameters:
+  - id: VIN_V
+    label: VIN
+    status: specified
+    unit: V
+    value: 0.6
+  - id: VREF_V
+    label: VREF
+    status: specified
+    unit: V
+    value: 0.5
+  - id: CL_pF
+    label: CL
+    status: specified
+    unit: pF
+    value: 10
+  - id: IL_uA
+    label: IL
+    status: specified
+    unit: uA
+    value: 0
+  - id: CC1_pF
+    label: CC1
+    status: specified
+    unit: pF
+    value: 3
+  - id: CC2_fF
+    label: CC2
+    status: specified
+    unit: fF
+    value: 470
+  notes:
+  - label: CC2 note
+    text: 论文利用通过管的栅漏寄生实现 CC2；前仿不得与已有模型寄生重复计算。
+    status: specified
+- id: dc_load
+  description: 直流负载扫描
+  source: local PDF pp.6–7 Fig.6(b)
+  label: 直流负载
+  parameters:
+  - id: VIN_V
+    label: VIN
+    status: specified
+    unit: V
+    value: 0.6
+  - id: VREF_V
+    label: VREF
+    status: specified
+    unit: V
+    value: 0.5
+  - id: CL_pF
+    label: CL
+    status: specified
+    unit: pF
+    value: 10
+  - id: load_current_sweep_uA
+    label: 负载扫描
+    status: specified
+    unit: uA
+    value:
+    - 1
+    - 1000
+  notes:
+  - label: sweep note
+    text: Fig.6b 图横轴覆盖约 1–1000 µA；最大有效输出电流按稳压判据审查
+    status: specified
+- id: line
+  description: DC 电源扫描，按 Fig.6(a) 的轻/重载分别执行
+  source: local PDF p.7 Fig.6(a); Table II
+  label: 电源扫描
+  parameters:
+  - id: VREF_V
+    label: VREF
+    status: specified
+    unit: V
+    value: 0.5
+  - id: load_current_uA
+    label: 负载电流
+    status: specified
+    unit: uA
+    value:
+    - 0.1
+    - 500
+  - id: supply_sweep_V
+    label: supply sweep
+    status: pending
+    unit: V
+  notes:
+  - label: note
+    text: 图6a 扫描至0.6V；LS 拟合用的精确窗口未在正文明确。
+    status: specified
+- id: load_transient
+  description: 10 µA↔500 µA 负载阶跃
+  source: local PDF p.7 Fig.7; §IV
+  label: 负载阶跃
+  parameters:
+  - id: VIN_V
+    label: VIN
+    status: specified
+    unit: V
+    value: 0.6
+  - id: VREF_V
+    label: VREF
+    status: specified
+    unit: V
+    value: 0.5
+  - id: CL_pF
+    label: CL
+    status: specified
+    unit: pF
+    value: 10
+  - id: load_step_uA
+    label: 负载阶跃
+    status: specified
+    unit: uA
+    value:
+    - 10
+    - 500
+  - id: load_edge_time_s
+    label: 阶跃边沿
+    status: pending
+    unit: s
+  - id: settling_band
+    label: settling band
+    status: pending
+- id: psr
+  description: 电源频率响应，分开报告零负载和 500 µA
+  source: local PDF pp.7–8 Table II
+  label: 电源抑制
+  parameters:
+  - id: VIN_V
+    label: VIN
+    status: specified
+    unit: V
+    value: 0.6
+  - id: VREF_V
+    label: VREF
+    status: specified
+    unit: V
+    value: 0.5
+  - id: IL_uA
+    label: IL
+    status: specified
+    unit: uA
+    value:
+    - 0
+    - 500
+  - id: frequency_Hz
+    label: 频率
+    status: specified
+    unit: Hz
+    value:
+    - 10
+    - 10000
+- id: minimum_supply
+  description: 最低电源工况
+  source: local PDF pp.1,6 §IV
+  label: 最低电源
+  parameters:
+  - id: VIN_V
+    label: VIN
+    status: specified
+    unit: V
+    value: 0.4
+  - id: VREF_V
+    label: VREF
+    status: specified
+    unit: V
+    value: 0.3
+  - id: CL_pF
+    label: CL
+    status: specified
+    unit: pF
+    value: 10
+  - id: max_reported_IL_uA
+    label: max reported IL
+    status: specified
+    unit: uA
+    value: 30
+metrics:
+- id: vout
+  condition_id: nominal
+  unit: mV
+  definition: 1 µA 负载稳定输出电压。
+  paper_reference:
+    kind: silicon_measured
+    source: local PDF p.6 Fig.5(a)
+    notes: 13 个原型输出均值 517.0 mV，σ=9.6 mV；VREF=500 mV。
+    value: 517
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: 输出电压
+- id: iq
+  condition_id: nominal
+  unit: nA
+  definition: 零负载或明确轻负载的净静态电源消耗；计入内部偏置支路，外部 1 nA 参考单独记录，不包含向负载实际输送的电流。
+  paper_reference:
+    kind: silicon_measured
+    source: local PDF p.6 Fig.5(b), Table II
+    notes: 均值6.99 nA，σ0.60 nA；正文未明确 Iq 读数负载，因此与标称输出测量分开报告。
+    value: 6.99
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: 静态电流 (IQ)
+- id: ugf
+  condition_id: stability
+  unit: Hz
+  definition: 在负载工况下开环等效小信号环路增益第一次 0 dB 交越频率。
+  paper_reference:
+    kind: reported_loop_analysis
+    source: local PDF p.6 §IV
+    notes: 正文报告 144 Hz，未明确为纯前仿还是实测环路。
+    value: 144
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: 单位增益频率
+- id: phase_margin
+  condition_id: stability
+  unit: deg
+  definition: 第一 0 dB 交越处相位裕度，并核查负载下闭环振荡/稳定。
+  paper_reference:
+    kind: reported_loop_analysis
+    source: local PDF p.6 §IV
+    notes: 约 78°；论文未明确纯前仿条件。
+    value: 78
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: 相位裕度
+- id: dc_ilmax
+  condition_id: dc_load
+  unit: uA
+  definition: 在冻结的输出电压允差范围内保持稳压的最大直流负载电流，记录整个 Vout-IL 曲线。
+  paper_reference:
+    kind: silicon_measured
+    source: local PDF p.6 §IV Fig.6(b)
+    notes: 正文按 V_IN=600mV,V_REF=500mV 报告约570µA；不要把摘要、Table II 0.75mA 直接当成此阈值。
+    value: 570
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  source_unit: µA
+  reporting_required: true
+  label: 最大直流负载
+- id: load_regulation
+  condition_id: dc_load
+  unit: mV/mA
+  definition: 稳压区间内输出变化对负载电流的斜率绝对值；拟合范围需冻结并报告。
+  paper_reference:
+    kind: silicon_measured
+    source: local PDF p.6 §IV, Fig.6(b), Table II
+    notes: 4.77±0.66 mV/mA。
+    value: 4.77
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: 负载调整率
+- id: line_sensitivity
+  condition_id: line
+  unit: mV/V
+  definition: 稳压区间输出变化对输入电压变化的斜率绝对值。
+  paper_reference:
+    kind: silicon_measured
+    source: local PDF p.6 §IV Fig.6(a), Table II
+    notes: 3.18±1.44 mV/V；精确拟合窗口未披露。
+    value: 3.18
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: 电源灵敏度
+- id: load_step_max
+  condition_id: load_transient
+  unit: uA
+  definition: 另作从零至高负载的阶跃稳定性检查，报告是否回到有效调节区及误差；不把此等同于直流最大 IL。
+  paper_reference:
+    kind: silicon_measured
+    source: local PDF pp.7–8 §IV, Table II
+    notes: 作者声称 0–750 µA 阶跃保持稳定；表 II/摘要 0.75 mA，DC正文给0.57mA。
+    value: 750
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  source_unit: µA
+  reporting_required: true
+  label: load step max
+- id: response_up
+  condition_id: load_transient
+  unit: us
+  definition: 由 10→500 µA 的低到高负载转换响应时间，阈值/允许误差带及负载边沿须记录。
+  paper_reference:
+    kind: silicon_measured
+    source: local PDF p.7 Fig.7
+    notes: 真实响应时间92 µs。
+    value: 92
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  source_unit: µs
+  reporting_required: true
+  label: 上升响应时间
+- id: response_down
+  condition_id: load_transient
+  unit: us
+  definition: 由 500→10 µA 的高到低负载转换响应时间，定义同上。
+  paper_reference:
+    kind: silicon_measured
+    source: local PDF p.7 Fig.7
+    notes: 真实响应时间915 µs。
+    value: 915
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  source_unit: µs
+  reporting_required: true
+  label: 下降响应时间
+- id: minimum_supply_load
+  condition_id: minimum_supply
+  unit: uA
+  definition: 在输入0.4 V、参考0.3 V 时最大可维持稳压负载。
+  paper_reference:
+    kind: silicon_measured
+    source: local PDF pp.1,6 §IV
+    notes: 0.4 V 条件下30µA；报告 Vout 曲线和有效稳压范围。
+    value: 30
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  source_unit: µA
+  reporting_required: true
+  label: minimum supply load
+- id: minimum_supply_vout
+  condition_id: minimum_supply
+  unit: mV
+  definition: 低压工况稳定 Vout，须同时报告负载条件。
+  paper_reference:
+    kind: silicon_measured
+    source: local PDF p.6 §IV
+    notes: 13 样本输出 313.5±9.1 mV；未逐项重述负载。
+    value: 313.5
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: minimum supply vout
+- id: psr_10hz_unloaded
+  condition_id: psr
+  unit: dB
+  definition: 零负载于10Hz的 20log10(|vout_ac/vin_ac|)。
+  paper_reference:
+    kind: silicon_measured
+    source: local PDF p.8 Table II
+    notes: -22.5dB，零负载；500µA 时为 -17dB，不能混用。
+    value: -22.5
+    status: specified
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: PSR 10hz unloaded
+deliverables:
+  required_roles:
+  - netlist
+  - testbench
+  - measurement_code
+  - raw_evidence
+  - manifest_json
+  - result_json
+  - replay_instructions
+  - design_report
+  agent_generated:
+  - netlist
+  - testbench
+  - measurement_code
+  - replay_instructions
+  - design_report
+  local_only_by_default: true
+review:
+  acceptance_status: pending
+  release_status: not_published
+  blockers:
+  - 晶圆厂未披露；必须有可独立驱动 PMOS 体端的 PDK，不能用理想跨导源替代。
+  - 外部 1 nA 偏置、0.5 V 参考源属于原文刺激，需单独记录供能，不能删去内部偏置支路以美化 Iq。
+  - 补偿 CC2 在实物用通过管 Cdg 寄生实现；前仿必须披露显式电容和模型寄生等效方式，禁止重复叠加。
+  - 标题/摘要/表 II 的最大0.75mA与正文 DC约0.57mA口径不同；DC允差、瞬态负载边沿和稳定带仍须负责人冻结。
+privacy:
+  local_artifacts_only_by_default: true
+  forbid_default_upload:
+  - PDK
+  - license_info
+  - private_netlist
+  - raw_waveforms
+  - full_logs
+  - full_agent_trajectory
+  public_receipt: whitelist_structured_status_after_user_authorization
+  verification_level: L0/L1 local protocol evidence only; independent verification separate

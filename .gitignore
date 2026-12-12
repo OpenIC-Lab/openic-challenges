@@ -1,0 +1,18 @@
+# Reference materials are for authorized local use only.
+*.[pP][dD][fF]
+references/
+local_papers.json
+
+# Generated catalog and local reports
+/catalog.json
+REPORT.md
+
+# System files, Python caches, local environments and credentials
+.DS_Store
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.env
+.env.*
+.claude/settings.local.json
