@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "OpenIC challenge specification v0.2",
+  "title": "OpenIC challenge specification v0.3",
   "type": "object",
   "required": [
     "schema_version",
@@ -10,6 +10,7 @@
     "title",
     "field",
     "task_type",
+    "levels",
     "status",
     "trial_readiness",
     "source",
@@ -24,7 +25,7 @@
   ],
   "properties": {
     "schema_version": {
-      "const": "0.2"
+      "const": "0.3"
     },
     "challenge_id": {
       "type": "string",
@@ -52,7 +53,10 @@
       ]
     },
     "task_type": {
-      "const": "analog_frontend_reproduction"
+      "const": "circuit_reproduction"
+    },
+    "levels": {
+      "const": ["L1", "L2", "L3"]
     },
     "status": {
       "const": "draft"
@@ -105,13 +109,27 @@
       "type": "object",
       "required": [
         "target_dut",
-        "design_stage",
+        "layout_focus",
+        "comparison_metric_ids",
         "excluded",
         "requirements"
       ],
       "properties": {
-        "design_stage": {
-          "const": "pre_layout"
+        "design_stage": false,
+        "design_artifact": false,
+        "layout_focus": {"type": "string", "minLength": 1},
+        "comparison_metric_ids": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {"type": "string", "minLength": 1}
+        },
+        "excluded": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "not": {"enum": ["layout", "GDS", "DRC", "LVS", "PEX", "post_layout"]}
+          }
         }
       }
     },
@@ -120,7 +138,6 @@
       "required": [
         "foundry",
         "node_nm",
-        "stage",
         "require_legal_local_PDK"
       ],
       "properties": {
@@ -129,9 +146,7 @@
           "minimum": 3,
           "maximum": 180
         },
-        "stage": {
-          "const": "pre_layout"
-        },
+        "stage": false,
         "require_legal_local_PDK": {
           "const": true
         }

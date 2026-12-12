@@ -1,11 +1,12 @@
-schema_version: '0.2'
+schema_version: '0.3'
 challenge_id: TCAS-I-2020-686
 task_version: 0.2-draft
 display_id: TCAS-I-686
 title: An Inverted Ring Oscillator Noise-Shaping Time-to-Digital Converter With In-Band Noise Reduction and Coherent
   Noise Cancellation
 field: analog_mixed_signal
-task_type: analog_frontend_reproduction
+task_type: circuit_reproduction
+levels: [L1, L2, L3]
 status: draft
 trial_readiness: ready_for_local_trial_after_source_and_environment_check
 difficulty: high
@@ -24,16 +25,10 @@ source:
   redistribution: not_verified; do_not_host_or_redistribute
 scope:
   target_dut: 复现 47 级双向反转环形振荡器（IRO）时数转换器及相位、计数控制逻辑。
-  design_stage: pre_layout
-  design_artifact: transistor_level_netlist_plus_necessary_digital_control
+  layout_focus: 检查 47 级双向振荡环的级间负载、正反向延迟与计数链耦合，比较非线性及带内噪声。
+  comparison_metric_ids: [nominal_lsb, inl, integrated_noise_3MHz]
   excluded:
-  - layout
   - schematic_rendering
-  - GDS
-  - DRC
-  - LVS
-  - PEX
-  - post_layout
   - silicon_measurement
   - tapeout
   requirements:
@@ -43,7 +38,6 @@ environment:
   node_nm: 65
   process_variant: 65 nm CMOS（具体工艺未披露）
   simulator: any_compatible_licensed_local_simulator
-  stage: pre_layout
   require_legal_local_PDK: true
   missing_or_different_process: BLOCKED or separate explicitly labeled exploration; never claim same-process reproduction
 interfaces:
@@ -458,6 +452,10 @@ privacy:
   - PDK
   - license_info
   - private_netlist
+  - layout_database
+  - extracted_netlist
+  - rule_decks
+  - physical_verification_reports
   - raw_waveforms
   - full_logs
   - full_agent_trajectory

@@ -1,10 +1,11 @@
-schema_version: '0.2'
+schema_version: '0.3'
 challenge_id: JSSC-2026-2821
 task_version: 0.2-draft
 display_id: JSSC-2821
 title: Ultra-Low-Power Dynamic-Bias Comparators With Self-Clocked Latch in 65-nm CMOS
 field: analog_mixed_signal
-task_type: analog_frontend_reproduction
+task_type: circuit_reproduction
+levels: [L1, L2, L3]
 status: draft
 trial_readiness: ready_for_local_trial_after_source_and_environment_check
 difficulty: basic/intermediate
@@ -23,16 +24,10 @@ source:
   redistribution: not_verified; do_not_host_or_redistribute
 scope:
   target_dut: 复现 DBSC-E 动态偏置比较器（非 DBSC-S），包含动态偏置前置级、自时钟再生锁存与复位。
-  design_stage: pre_layout
-  design_artifact: transistor_level_netlist_plus_necessary_digital_control
+  layout_focus: 检查差分输入与再生节点的寄生不对称、自时钟与复位耦合；区分前仿和后仿的输入参考噪声口径。
+  comparison_metric_ids: [irn, irn_postlayout, delay_clk_out, energy_per_comp]
   excluded:
-  - layout
   - schematic_rendering
-  - GDS
-  - DRC
-  - LVS
-  - PEX
-  - post_layout
   - silicon_measurement
   - tapeout
   requirements:
@@ -42,7 +37,6 @@ environment:
   node_nm: 65
   process_variant: 65-nm CMOS; CTAIL MOM capacitor；具体工艺 flavor 未列
   simulator: any_compatible_licensed_local_simulator
-  stage: pre_layout
   require_legal_local_PDK: true
   missing_or_different_process: BLOCKED or separate explicitly labeled exploration; never claim same-process reproduction
 interfaces:
@@ -294,6 +288,10 @@ privacy:
   - PDK
   - license_info
   - private_netlist
+  - layout_database
+  - extracted_netlist
+  - rule_decks
+  - physical_verification_reports
   - raw_waveforms
   - full_logs
   - full_agent_trajectory

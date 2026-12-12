@@ -1,0 +1,37 @@
+{
+  "L1": {
+    "name": "前仿真性能复现",
+    "stage": "pre_layout",
+    "additional_roles": ["pre_layout_results"],
+    "criteria": [
+      "保留论文核心架构，完成晶体管级网表和必要的数字控制，使用合法本地 PDK、仿真器与可复跑的测试平台。",
+      "按工况记录前仿基线，逐项报告性能、论文参考及不可比原因；行为模型不能代替晶体管级前仿。"
+    ]
+  },
+  "L2": {
+    "name": "自动化版图与后仿真性能复现",
+    "stage": "post_layout",
+    "additional_roles": ["layout_database", "layout_automation", "connectivity_report", "pex_report", "extracted_netlist", "post_layout_results", "pre_post_comparison"],
+    "criteria": [
+      "由 Agent 完成版图并记录自动化复跑步骤与人工干预，核对版图与电路的连接一致性。",
+      "从实际版图提取寄生参数（PEX）并在同工况下复跑性能测试，记录前后仿差异和目标达成情况；仅选择 L2 时不要求 DRC 清零。"
+    ]
+  },
+  "L3": {
+    "name": "最终版图 DRC 通过",
+    "stage": "drc_clean",
+    "additional_roles": ["drc_report", "drc_run_manifest"],
+    "criteria": [
+      "使用匹配工艺的完整适用规则集检查整个 DUT，运行成功、零违规、无跳过或豁免。",
+      "最终 DRC、连接检查、PEX 和后仿对应同一版图；修版后重跑相关验证并确认后仿性能。"
+    ],
+    "drc_requirements": {
+      "required_run_status": "completed",
+      "required_scope": "full_dut",
+      "max_violations": 0,
+      "max_waivers": 0,
+      "max_skipped_applicable_rules": 0,
+      "require_same_layout_as_post_layout": true
+    }
+  }
+}

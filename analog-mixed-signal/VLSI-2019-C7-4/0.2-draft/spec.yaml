@@ -1,11 +1,12 @@
-schema_version: '0.2'
+schema_version: '0.3'
 challenge_id: VLSI-2019-C7-4
 task_version: 0.2-draft
 display_id: VLSI-C7-4
 title: A 0.2 - 8 MS/s 10b flexible SAR ADC Achieving 0.35 - 2.5 fJ/Conv-Step and Using Self-Quenched Dynamic Bias
   Comparator
 field: analog_mixed_signal
-task_type: analog_frontend_reproduction
+task_type: circuit_reproduction
+levels: [L1, L2, L3]
 status: draft
 trial_readiness: ready_for_local_trial_after_source_and_environment_check
 difficulty: intermediate/advanced
@@ -24,16 +25,10 @@ source:
   redistribution: not_verified; do_not_host_or_redistribute
 scope:
   target_dut: 复现 10 位差分异步 SAR ADC，包含分裂 monotonic DAC、自熄动态偏置比较器与异步控制。
-  design_stage: pre_layout
-  design_artifact: transistor_level_netlist_plus_necessary_digital_control
+  layout_focus: 检查分裂 DAC 互连、比较器自熄时序和异步控制耦合，分别复跑高低采样率下的精度与能耗。
+  comparison_metric_ids: [enob, sfdr, energy_low, energy_high]
   excluded:
-  - layout
   - schematic_rendering
-  - GDS
-  - DRC
-  - LVS
-  - PEX
-  - post_layout
   - silicon_measurement
   - tapeout
   requirements:
@@ -43,7 +38,6 @@ environment:
   node_nm: 65
   process_variant: 65 nm CMOS; HVT devices for asynchronous control logic
   simulator: any_compatible_licensed_local_simulator
-  stage: pre_layout
   require_legal_local_PDK: true
   missing_or_different_process: BLOCKED or separate explicitly labeled exploration; never claim same-process reproduction
 interfaces:
@@ -347,6 +341,10 @@ privacy:
   - PDK
   - license_info
   - private_netlist
+  - layout_database
+  - extracted_netlist
+  - rule_decks
+  - physical_verification_reports
   - raw_waveforms
   - full_logs
   - full_agent_trajectory

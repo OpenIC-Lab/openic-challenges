@@ -1,10 +1,11 @@
-schema_version: '0.2'
+schema_version: '0.3'
 challenge_id: JSSC-2019-1455
 task_version: 0.2-draft
 display_id: JSSC-1455
 title: A Dynamic Power Reduction Technique for Incremental ΔΣ Modulators
 field: analog_mixed_signal
-task_type: analog_frontend_reproduction
+task_type: circuit_reproduction
+levels: [L1, L2, L3]
 status: draft
 trial_readiness: ready_for_local_trial_after_source_and_environment_check
 difficulty: advanced
@@ -23,16 +24,10 @@ source:
   redistribution: not_verified; do_not_host_or_redistribute
 scope:
   target_dut: 复现三阶离散时间开关电容增量式 ΔΣ 调制器，包含四分片首级积分器及数字重构。
-  design_stage: pre_layout
-  design_artifact: transistor_level_netlist_plus_necessary_digital_control
+  layout_focus: 检查首级四分片电容阵列与开关时钟的耦合，对分片和不分片方案分别复跑功耗与频谱测试。
+  comparison_metric_ids: [power_slicing, sndr_slicing, sndr_drop]
   excluded:
-  - layout
   - schematic_rendering
-  - GDS
-  - DRC
-  - LVS
-  - PEX
-  - post_layout
   - silicon_measurement
   - tapeout
   requirements:
@@ -42,7 +37,6 @@ environment:
   node_nm: 180
   process_variant: 180 nm CMOS; 3 V supply; foundry unspecified.
   simulator: any_compatible_licensed_local_simulator
-  stage: pre_layout
   require_legal_local_PDK: true
   missing_or_different_process: BLOCKED or separate explicitly labeled exploration; never claim same-process reproduction
 interfaces:
@@ -290,6 +284,10 @@ privacy:
   - PDK
   - license_info
   - private_netlist
+  - layout_database
+  - extracted_netlist
+  - rule_decks
+  - physical_verification_reports
   - raw_waveforms
   - full_logs
   - full_agent_trajectory

@@ -1,10 +1,11 @@
-schema_version: '0.2'
+schema_version: '0.3'
 challenge_id: JSSC-2017-2979
 task_version: 0.2-draft
 display_id: JSSC-2979
 title: A 7.1-fJ/Conversion-Step 88-dB SFDR SAR ADC With Energy-Free “Swap To Reset”
 field: analog_mixed_signal
-task_type: analog_frontend_reproduction
+task_type: circuit_reproduction
+levels: [L1, L2, L3]
 status: draft
 trial_readiness: ready_for_local_trial_after_source_and_environment_check
 difficulty: advanced
@@ -23,16 +24,10 @@ source:
   redistribution: not_verified; do_not_host_or_redistribute
 scope:
   target_dut: 复现 12 位差分异步 SAR ADC，包含 split-monotonic CDAC、MSB 电容轮换、采样开关和双向比较器。
-  design_stage: pre_layout
-  design_artifact: transistor_level_netlist_plus_necessary_digital_control
+  layout_focus: 检查分裂 CDAC 的布线对称性、MSB 轮换路径寄生及异步时序，保持轮换策略和测试激励一致。
+  comparison_metric_ids: [sndr, sfdr, inl_bounds]
   excluded:
-  - layout
   - schematic_rendering
-  - GDS
-  - DRC
-  - LVS
-  - PEX
-  - post_layout
   - silicon_measurement
   - tapeout
   requirements:
@@ -42,7 +37,6 @@ environment:
   node_nm: 65
   process_variant: 65 nm CMOS; paper does not identify foundry/device flavor.
   simulator: any_compatible_licensed_local_simulator
-  stage: pre_layout
   require_legal_local_PDK: true
   missing_or_different_process: BLOCKED or separate explicitly labeled exploration; never claim same-process reproduction
 interfaces:
@@ -289,6 +283,10 @@ privacy:
   - PDK
   - license_info
   - private_netlist
+  - layout_database
+  - extracted_netlist
+  - rule_decks
+  - physical_verification_reports
   - raw_waveforms
   - full_logs
   - full_agent_trajectory

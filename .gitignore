@@ -6,6 +6,18 @@ local_papers.json
 # Generated catalog and local reports
 /catalog.json
 REPORT.md
+manifest.json
+result.json
+runs/
+*.[gG][dD][sS]
+*.[gG][dD][sS][iI][iI]
+*.[oO][aA][sS]
+*.[oO][aA][sS][iI][sS]
+*.spef
+*.dspf
+*.spf
+*.spice
+*.scs
 
 # System files, Python caches, local environments and credentials
 .DS_Store

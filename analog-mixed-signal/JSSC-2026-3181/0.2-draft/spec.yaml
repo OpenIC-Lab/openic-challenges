@@ -1,11 +1,12 @@
-schema_version: '0.2'
+schema_version: '0.3'
 challenge_id: JSSC-2026-3181
 task_version: 0.2-draft
 display_id: JSSC-3181
 title: A Wide-Dynamic-Range Photovoltaic Energy Harvester With Adaptive Power-Scalable MPPT Control and Direct Power-to-Digital
   Converter
 field: analog_mixed_signal
-task_type: analog_frontend_reproduction
+task_type: circuit_reproduction
+levels: [L1, L2, L3]
 status: draft
 trial_readiness: ready_for_local_trial_after_source_and_environment_check
 difficulty: expert
@@ -24,16 +25,10 @@ source:
   redistribution: not_verified; do_not_host_or_redistribute
 scope:
   target_dut: 复现光伏能量采集电源管理 IC，包含单电感 buck–boost、输入电压滞回控制、功率数字转换及 MPPT。
-  design_stage: pre_layout
-  design_artifact: transistor_level_netlist_plus_necessary_digital_control
+  layout_focus: 检查功率开关电流路径、采样反馈和开关节点耦合；固定外部电感及光伏源模型后比较效率与跟踪动态。
+  comparison_metric_ids: [mppt_efficiency, peak_conversion_efficiency, settle_after_power_step]
   excluded:
-  - layout
   - schematic_rendering
-  - GDS
-  - DRC
-  - LVS
-  - PEX
-  - post_layout
   - silicon_measurement
   - tapeout
   requirements:
@@ -43,7 +38,6 @@ environment:
   node_nm: 180
   process_variant: standard 180 nm CMOS；foundry 未公开
   simulator: any_compatible_licensed_local_simulator
-  stage: pre_layout
   require_legal_local_PDK: true
   missing_or_different_process: BLOCKED or separate explicitly labeled exploration; never claim same-process reproduction
 interfaces:
@@ -319,6 +313,10 @@ privacy:
   - PDK
   - license_info
   - private_netlist
+  - layout_database
+  - extracted_netlist
+  - rule_decks
+  - physical_verification_reports
   - raw_waveforms
   - full_logs
   - full_agent_trajectory

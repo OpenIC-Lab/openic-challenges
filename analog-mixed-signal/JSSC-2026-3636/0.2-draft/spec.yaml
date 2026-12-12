@@ -1,11 +1,12 @@
-schema_version: '0.2'
+schema_version: '0.3'
 challenge_id: JSSC-2026-3636
 task_version: 0.2-draft
 display_id: JSSC-3636
 title: A 0.5-ppm/°C Voltage Reference With Sub-Ranging On-Chip Self-Heating and Second-Order Compensation in 65-nm
   CMOS
 field: analog_mixed_signal
-task_type: analog_frontend_reproduction
+task_type: circuit_reproduction
+levels: [L1, L2, L3]
 status: draft
 trial_readiness: scope_review_required
 track: planar_mature
@@ -33,16 +34,10 @@ source:
   - Zhuojun Chen
 scope:
   target_dut: 复现65 nm二阶曲率补偿电流型带隙基准及分段片上自加热温度锁定环路（TLL）的电路部分。
-  design_stage: pre_layout
-  design_artifact: transistor_level_netlist_plus_necessary_digital_control
+  layout_focus: 检查基准核心匹配、加热器金属电阻与温感走线耦合。电气 PEX 不替代封装热模型，电热结果须单独说明。
+  comparison_metric_ids: [tc_core_tt, heater_resistance, heater_current]
   excluded:
-  - layout
   - schematic_rendering
-  - GDS
-  - DRC
-  - LVS
-  - PEX
-  - post_layout
   - silicon_measurement
   - tapeout
   requirements:
@@ -56,7 +51,6 @@ environment:
   node_nm: 65
   process_variant: 标准 65 nm CMOS，衬底 PNP 与 P+ poly 非硅化电阻；代工厂未披露
   simulator: any_compatible_licensed_local_simulator
-  stage: pre_layout
   require_legal_local_PDK: true
   missing_or_different_process: BLOCKED or separate explicitly labeled exploration; never claim same-process reproduction
 interfaces:
@@ -297,7 +291,7 @@ conditions:
     status: specified
 - id: heater_postlayout
   label: 加热器与封装（后仿/热仿参考）
-  description: 仅作为建模边界与论文结果的来源，不要求生成版图或 COMSOL 模型。
+  description: 此条件仅用于说明热建模边界与论文来源，不要求生成 COMSOL 模型；L2/L3 仍须完成电路版图。
   source: pp.3640–3641, Figs. 8–9
   parameters:
   - id: ambient_temperature_C
@@ -844,6 +838,10 @@ privacy:
   - PDK
   - license_info
   - private_netlist
+  - layout_database
+  - extracted_netlist
+  - rule_decks
+  - physical_verification_reports
   - raw_waveforms
   - full_logs
   - full_agent_trajectory

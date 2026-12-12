@@ -1,10 +1,11 @@
-schema_version: '0.2'
+schema_version: '0.3'
 challenge_id: TVLSI-2020-224
 task_version: 0.2-draft
 display_id: TVLSI-224
 title: A Compact 0.3-V Class AB Bulk-Driven OTA
 field: analog_mixed_signal
-task_type: analog_frontend_reproduction
+task_type: circuit_reproduction
+levels: [L1, L2, L3]
 status: draft
 trial_readiness: ready_for_local_trial_after_source_and_environment_check
 difficulty: 进阶
@@ -26,16 +27,10 @@ source:
   - Fabian Khateb
 scope:
   target_dut: 复现 TSMC 180 nm 工艺的 0.3 V 体驱动 Class AB OTA，重点验证低功耗、增益、带宽、稳定性和压摆率。
-  design_stage: pre_layout
-  design_artifact: transistor_level_netlist_plus_necessary_digital_control
+  layout_focus: 检查体驱动输入对、阱隔离和高阻输出节点寄生；20 pF 与 30 pF 负载分组对比，避免重复计入外部寄生。
+  comparison_metric_ids: [sim20_gbw, sim20_pm, sim30_gbw, sim30_pm]
   excluded:
-  - layout
   - schematic_rendering
-  - GDS
-  - DRC
-  - LVS
-  - PEX
-  - post_layout
   - silicon_measurement
   - tapeout
   requirements:
@@ -48,7 +43,6 @@ environment:
   node_nm: 180
   process_variant: TSMC 0.18 µm CMOS；确认具备独立体端器件及模型
   simulator: any_compatible_licensed_local_simulator
-  stage: pre_layout
   require_legal_local_PDK: true
   missing_or_different_process: BLOCKED or separate explicitly labeled exploration; never claim same-process reproduction
 interfaces:
@@ -1351,6 +1345,10 @@ privacy:
   - PDK
   - license_info
   - private_netlist
+  - layout_database
+  - extracted_netlist
+  - rule_decks
+  - physical_verification_reports
   - raw_waveforms
   - full_logs
   - full_agent_trajectory

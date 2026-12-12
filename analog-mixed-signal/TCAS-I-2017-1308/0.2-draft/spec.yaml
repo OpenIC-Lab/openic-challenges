@@ -1,10 +1,11 @@
-schema_version: '0.2'
+schema_version: '0.3'
 challenge_id: TCAS-I-2017-1308
 task_version: 0.2-draft
 display_id: TCAS-I-1308
 title: A Sub-1 ppm/°C Precision Bandgap Reference With Adjusted-Temperature-Curvature Compensation
 field: analog_mixed_signal
-task_type: analog_frontend_reproduction
+task_type: circuit_reproduction
+levels: [L1, L2, L3]
 status: draft
 trial_readiness: ready_for_local_trial_after_source_and_environment_check
 difficulty: 基础-进阶
@@ -23,29 +24,22 @@ source:
   redistribution: not_verified; do_not_host_or_redistribute
 scope:
   target_dut: 复现 180 nm CMOS 亚 1 V 带隙基准及其调整温度曲率（ATC）补偿，重点为 Fig. 8 的完整电路。
-  design_stage: pre_layout
-  design_artifact: transistor_level_netlist_plus_necessary_digital_control
+  layout_focus: 检查带隙核心与 ATC 补偿支路匹配、偏置线压降；在相同修调和温度条件下比较曲率变化。
+  comparison_metric_ids: [vref, tc, line_regulation]
   excluded:
-  - layout
   - schematic_rendering
-  - GDS
-  - DRC
-  - LVS
-  - PEX
-  - post_layout
   - silicon_measurement
   - tapeout
   requirements:
   - 基于 Fig. 3、Fig. 5、Fig. 8 和 Table I，使用实际器件及两级运放实现带隙基准、PTAT/CTAT 电流产生及分段 ATC 补偿；允许器件尺寸与偏置调整。
   - 比较凹形曲率与凸形曲率的无补偿和有补偿结果；Fig. 8 为主要设计对象，Fig. 3/5 为凸形补偿的对照。
   - 原论文未采用修调电阻或晶体管修调开关（p.1315）；不得依赖逐温点手动修调来获得温度系数；报告电路启动及稳态偏置。
-  - 仅开展晶体管级前仿。原文 Fig. 4/6/7/9 是后仿结果，Fig. 12–15 是硅片实测；均单独标明比较口径，不混同前仿结果或承诺实测。
+  - L1 开展晶体管级前仿；L2/L3 另做本地版图后仿。原文 Fig. 4/6/7/9 是后仿结果，Fig. 12–15 是硅片实测；均单独标明比较口径，不混同前仿结果或承诺实测。
 environment:
   foundry: TSMC
   node_nm: 180
   process_variant: 0.18 µm 1P6M CMOS
   simulator: any_compatible_licensed_local_simulator
-  stage: pre_layout
   require_legal_local_PDK: true
   missing_or_different_process: BLOCKED or separate explicitly labeled exploration; never claim same-process reproduction
 interfaces:
@@ -521,7 +515,7 @@ review:
   release_status: not_published
   blockers:
   - 本地试跑需核对合法 TSMC 180 nm PDK 的 PNP BJT、MOS 与电阻模型及可用统计模型。
-  - 原文后仿和实测与本任务前仿不能直接等同；部分工况与统计定义缺失，且线性调整率、凸形TC的图文数值存在口径不一致。
+  - 原文后仿和实测与本任务 L1 前仿不能直接等同；部分工况与统计定义缺失，且线性调整率、凸形TC的图文数值存在口径不一致。
   - 正式验收阈值尚未冻结。
 privacy:
   local_artifacts_only_by_default: true
@@ -529,6 +523,10 @@ privacy:
   - PDK
   - license_info
   - private_netlist
+  - layout_database
+  - extracted_netlist
+  - rule_decks
+  - physical_verification_reports
   - raw_waveforms
   - full_logs
   - full_agent_trajectory

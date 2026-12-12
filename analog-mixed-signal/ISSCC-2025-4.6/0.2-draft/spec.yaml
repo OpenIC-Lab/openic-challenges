@@ -1,11 +1,12 @@
-schema_version: '0.2'
+schema_version: '0.3'
 challenge_id: ISSCC-2025-4.6
 task_version: 0.2-draft
 display_id: ISSCC-4.6
 title: A 0.8V, 31ppm/°C, −40dB DC-to-GHz Power-Supply-Rejection Standard-Vth Core-MOS-Only Voltage Reference with
   a 294µm² Area
 field: analog_mixed_signal
-task_type: analog_frontend_reproduction
+task_type: circuit_reproduction
+levels: [L1, L2, L3]
 status: draft
 trial_readiness: scope_review_required
 track: advanced_process
@@ -32,16 +33,10 @@ source:
   - Kenny Cheng-Hsiang Hsieh
 scope:
   target_dut: 复现标准阈值 MOS 电压基准，包含恒跨导、PTAT/CTAT、内部稳压及启动复位电路。
-  design_stage: pre_layout
-  design_artifact: transistor_level_netlist_plus_necessary_digital_control
+  layout_focus: 检查 PTAT/CTAT 支路的匹配、内部稳压环路和供电耦合，区分片上与外部寄生。
+  comparison_metric_ids: [tc_median, psr_high_band, ldo_phase_margin]
   excluded:
-  - layout
   - schematic_rendering
-  - GDS
-  - DRC
-  - LVS
-  - PEX
-  - post_layout
   - silicon_measurement
   - tapeout
   requirements:
@@ -51,7 +46,6 @@ environment:
   node_nm: 3
   process_variant: 台积电3nm FinFET CMOS，标准Vth核心器件
   simulator: any_compatible_licensed_local_simulator
-  stage: pre_layout
   require_legal_local_PDK: true
   missing_or_different_process: BLOCKED or separate explicitly labeled exploration; never claim same-process reproduction
 interfaces:
@@ -357,6 +351,10 @@ privacy:
   - PDK
   - license_info
   - private_netlist
+  - layout_database
+  - extracted_netlist
+  - rule_decks
+  - physical_verification_reports
   - raw_waveforms
   - full_logs
   - full_agent_trajectory

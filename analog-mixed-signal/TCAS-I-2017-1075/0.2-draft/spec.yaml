@@ -1,10 +1,11 @@
-schema_version: '0.2'
+schema_version: '0.3'
 challenge_id: TCAS-I-2017-1075
 task_version: 0.2-draft
 display_id: TCAS-I-1075
 title: Analysis and Design of VCO-Based Phase-Domain ΣΔ Modulators
 field: analog_mixed_signal
-task_type: analog_frontend_reproduction
+task_type: circuit_reproduction
+levels: [L1, L2, L3]
 status: draft
 trial_readiness: scope_review_required
 difficulty: high
@@ -23,16 +24,10 @@ source:
   redistribution: not_verified; do_not_host_or_redistribute
 scope:
   target_dut: 复现一阶多位 VCO 相位域 ΣΔ 调制器，包括 VCO、计数器、量化与相位 DAC 控制。
-  design_stage: pre_layout
-  design_artifact: transistor_level_netlist_plus_necessary_digital_control
+  layout_focus: 检查 VCO 相位抽头负载、计数器回卷和相位 DAC 的时序偏差；一阶硬件与二阶行为模型分开报告。
+  comparison_metric_ids: [counter_swing, wrap_error_free, combined_phase_resolution]
   excluded:
-  - layout
   - schematic_rendering
-  - GDS
-  - DRC
-  - LVS
-  - PEX
-  - post_layout
   - silicon_measurement
   - tapeout
   requirements:
@@ -42,7 +37,6 @@ environment:
   node_nm: 40
   process_variant: 40 nm CMOS（§VII 原型；具体工艺未披露）
   simulator: any_compatible_licensed_local_simulator
-  stage: pre_layout
   require_legal_local_PDK: true
   missing_or_different_process: BLOCKED or separate explicitly labeled exploration; never claim same-process reproduction
 interfaces:
@@ -364,6 +358,10 @@ privacy:
   - PDK
   - license_info
   - private_netlist
+  - layout_database
+  - extracted_netlist
+  - rule_decks
+  - physical_verification_reports
   - raw_waveforms
   - full_logs
   - full_agent_trajectory

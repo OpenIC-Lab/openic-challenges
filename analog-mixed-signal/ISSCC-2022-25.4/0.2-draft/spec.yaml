@@ -1,10 +1,11 @@
-schema_version: '0.2'
+schema_version: '0.3'
 challenge_id: ISSCC-2022-25.4
 task_version: 0.2-draft
 display_id: ISSCC-25.4
 title: A 5GS/s 360MHz-BW 68dB-DR Continuous-Time 1-1-1 Filtering MASH ΔΣ ADC in 40nm CMOS
 field: analog_mixed_signal
-task_type: analog_frontend_reproduction
+task_type: circuit_reproduction
+levels: [L1, L2, L3]
 status: draft
 trial_readiness: ready_for_local_trial_after_source_and_environment_check
 difficulty: expert
@@ -23,16 +24,10 @@ source:
   redistribution: not_verified; do_not_host_or_redistribute
 scope:
   target_dut: 复现连续时间 1-1-1 MASH ΔΣ ADC，包含三级模拟积分器、量化器和级间残差传输网络。数字噪声抵消需明确实现。
-  design_stage: pre_layout
-  design_artifact: transistor_level_netlist_plus_necessary_digital_control
+  layout_focus: 检查三级积分器与级间残差通路的寄生耦合、时钟偏斜对带内失真和功耗的影响。
+  comparison_metric_ids: [peak_sndr, thd, total_power]
   excluded:
-  - layout
   - schematic_rendering
-  - GDS
-  - DRC
-  - LVS
-  - PEX
-  - post_layout
   - silicon_measurement
   - tapeout
   requirements:
@@ -43,7 +38,6 @@ environment:
   node_nm: 40
   process_variant: 40 nm CMOS, includes thin-oxide and thick-oxide devices; 1.8/1.1/1.0 V rails
   simulator: any_compatible_licensed_local_simulator
-  stage: pre_layout
   require_legal_local_PDK: true
   missing_or_different_process: BLOCKED or separate explicitly labeled exploration; never claim same-process reproduction
 interfaces:
@@ -274,6 +268,10 @@ privacy:
   - PDK
   - license_info
   - private_netlist
+  - layout_database
+  - extracted_netlist
+  - rule_decks
+  - physical_verification_reports
   - raw_waveforms
   - full_logs
   - full_agent_trajectory

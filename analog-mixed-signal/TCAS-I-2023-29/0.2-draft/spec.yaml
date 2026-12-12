@@ -1,10 +1,11 @@
-schema_version: '0.2'
+schema_version: '0.3'
 challenge_id: TCAS-I-2023-29
 task_version: 0.2-draft
 display_id: TCAS-I-29
 title: A 0.0022 mm² 10 bit 20 MS/s SAR ADC With Passive Single-Ended-to-Differential-Converter
 field: analog_mixed_signal
-task_type: analog_frontend_reproduction
+task_type: circuit_reproduction
+levels: [L1, L2, L3]
 status: draft
 trial_readiness: ready_for_local_trial_after_source_and_environment_check
 difficulty: medium_high
@@ -23,16 +24,10 @@ source:
   redistribution: not_verified; do_not_host_or_redistribute
 scope:
   target_dut: 复现 10 位单端输入异步 SAR ADC，包含无源单端转差分前端、差分 CDAC、动态比较器与 SAR 控制。
-  design_stage: pre_layout
-  design_artifact: transistor_level_netlist_plus_necessary_digital_control
+  layout_focus: 检查 MOM 电容几何、差分 CDAC 走线和单端转差分前端耦合，比较转换增益与线性度。
+  comparison_metric_ids: [sdc_gain, sndr, inl_max_abs, dnl_max_abs]
   excluded:
-  - layout
   - schematic_rendering
-  - GDS
-  - DRC
-  - LVS
-  - PEX
-  - post_layout
   - silicon_measurement
   - tapeout
   requirements:
@@ -42,7 +37,6 @@ environment:
   node_nm: 65
   process_variant: CMOS
   simulator: any_compatible_licensed_local_simulator
-  stage: pre_layout
   require_legal_local_PDK: true
   missing_or_different_process: BLOCKED or separate explicitly labeled exploration; never claim same-process reproduction
 interfaces:
@@ -352,7 +346,7 @@ review:
   release_status: not_published
   blockers:
   - Original foundry and exact PDK unspecified; only authorized 65-nm model may be used, document differences.
-  - MOM delta-length capacitors depend on physical geometry and parasitics; no layout in this task, nominal capacitance
+  - MOM delta-length capacitors depend on physical geometry and parasitics; at L1, nominal capacitance
     may be represented explicitly but cannot certify physical LSB matching.
   - Prior-work SAR, comparator and asynchronous logic implementations are cited as references [12]–[15]; reconstruct
     independently from accessible material and identify omissions.
@@ -364,6 +358,10 @@ privacy:
   - PDK
   - license_info
   - private_netlist
+  - layout_database
+  - extracted_netlist
+  - rule_decks
+  - physical_verification_reports
   - raw_waveforms
   - full_logs
   - full_agent_trajectory
