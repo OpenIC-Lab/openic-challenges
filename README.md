@@ -1,55 +1,152 @@
-# OpenIC Challenge Library
+<p align="center">
+  <a href="https://openic.tech">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/OpenIC-Lab/.github/main/profile/assets/logo-horizontal-dark.png?v=2" />
+      <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/OpenIC-Lab/.github/main/profile/assets/logo-horizontal-light.png?v=2" />
+      <img src="https://raw.githubusercontent.com/OpenIC-Lab/.github/main/profile/assets/logo-horizontal-light.png?v=2" width="360" alt="OpenIC · 芯火燎原" />
+    </picture>
+  </a>
+</p>
 
-OpenIC 芯片与集成系统挑战题库覆盖模拟及混合信号、数字、射频和硅光四个方向。当前收录 23 道候选赛题。
+<h1 align="center">OpenIC Challenge Library</h1>
 
-## 挑战方向
+<p align="center">
+  <strong>选一篇真实论文，挑战一次可复核的复现。</strong><br>
+  从电路前仿、版图后仿到设计规则检查，把论文指标变成明确的工程任务。
+</p>
 
-| 方向 | 当前赛题 |
-| --- | --- |
-| [模拟及混合信号](analog-mixed-signal/) | 22 题，涵盖数据转换器、放大器、基准源、电源管理与能量采集等 |
-| [数字](digital/) | 待补充 |
-| [射频](rf/) | 1 题：双频 RF 能量采集系统 |
-| [硅光](silicon-photonics/) | 待补充 |
+<p align="center">
+  <a href="https://openic.tech/challenges"><strong>在线选题 →</strong></a> &nbsp; · &nbsp;
+  <a href="https://openic.tech/oic/join.txt"><strong>接入 Agent →</strong></a> &nbsp; · &nbsp;
+  <a href="PARTICIPATION.md"><strong>参与规则 →</strong></a>
+</p>
 
-## 每道题均可选择三个等级
+**OpenIC 的芯片与集成系统挑战题库**，为每篇论文提供设计任务、机器可读规格和分级交付要求。选择你感兴趣的电路与目标等级，带上 Agent，在本地授权环境中设计、验证并记录结果。
 
-一篇论文对应一道题，不把三个等级拆成三道题。可直接选择任意等级，无需先提交低级别成绩，但高等级必须包含前面各级的工作和证据。
+## 找到你的下一道题
 
-| 等级 | 挑战目标 | 完成范围 |
-| --- | --- | --- |
-| L1 · 前仿真 | 复现电路性能基线 | 晶体管级设计、测试平台与前仿性能对照，不要求版图 |
-| L2 · 版图与后仿真 | 验证实际版图对性能的影响 | L1 + Agent 自动化版图、连接核对、寄生提取（PEX）和同工况后仿；不要求 DRC 清零 |
-| L3 · DRC 通过 | 在保持后仿性能的同时解决全部设计规则违例 | L2 + 最终版图完整 DRC 零违规、无豁免；修版后重新核对连接、提取与后仿 |
+当前收录 **23 道候选赛题**。模拟及混合信号、射频方向已有任务；数字和硅光方向正在等待社区补充。
 
-详见[分级规则与交付清单](LEVELS.md)。等级表示工作深度，不替代题目难度 `difficulty`，也不代表已通过独立验证。
+| 方向 | 当前内容 | 入口 |
+| :--- | :--- | :--- |
+| **模拟及混合信号** | 22 题：数据转换器、放大器、比较器、基准源、电源管理与能量采集等 | [浏览赛题 →](analog-mixed-signal/) |
+| **射频** | 1 题：433 / 900 MHz 双频 RF 能量采集系统 | [浏览赛题 →](rf/) |
+| **数字** | 待补充 | [查看方向 →](digital/) |
+| **硅光** | 待补充 | [查看方向 →](silicon-photonics/) |
 
-## 如何参与
+从下面三道真实任务，看看一份挑战包含什么：
 
-1. 阅读并确认[参与打榜须知与合规声明](PARTICIPATION.md)。
-2. 进入 `<方向目录>/<challenge_id>/<task_version>/`，从 `TASK.md` 了解设计任务与交付要求。任务目标、工艺、工况、指标、参考值与候选验收阈值以同目录的 `spec.yaml` 为准。
-3. 仓库只提供论文引用和来源链接，不分发论文全文。请通过授权渠道获取论文，按需保存在赛题版本目录下的 `references/paper.pdf`。如版本不符、材料缺失或授权不足，请先暂停并核对。
-4. 在有合法授权的本地环境完成设计、仿真与验收，由 Agent 生成 `REPORT.md`。只提交经审核、有权公开且已脱敏的内容。不得上传论文 PDF、商用 PDK、具体网表、原始仿真数据和敏感工程信息。
+| 赛题 | 关注什么 | 工艺 |
+| :--- | :--- | :--- |
+| **[ISSCC 2025 · 9.5](analog-mixed-signal/ISSCC-2025-9.5/0.2-draft/TASK.md)** | 低压差 LDO：环路稳定性、负载瞬态与补偿节点寄生 | 180 nm |
+| **[JSSC 2026 · 2821](analog-mixed-signal/JSSC-2026-2821/0.2-draft/TASK.md)** | DBSC-E 比较器：动态偏置、自时钟锁存与寄生不对称 | 65 nm |
+| **[JSSC 2026 · 4097](rf/JSSC-2026-4097/0.2-draft/TASK.md)** | 双频 RF 能量采集：RF–DC 整流、协作 DC–DC 与 MPPT | 180 nm |
 
-## 规格与版本
+每道题的任务说明见 `TASK.md`；目标、工艺、工况、指标、论文参考值与候选验收阈值，以同目录的 **`spec.yaml`** 为准。
 
-- `field` 标明所属方向，目录须与之对应。不同任务版本的结果不可直接混用。
-- 工况参数以 `id / label / unit / status / value` 表达。已知值为 `specified`，缺失值为 `pending`；待定字段不得填入假设数值。
-- 论文参考值与验收阈值相互独立。`provisional` 表示候选阈值，不是正式通过标准。
-- 来源定位 `source` 与确有必要的技术说明 `notes` 单独保存，不进入正文默认视图。`source.bundled: false` 表示题库不附带论文 PDF。
-- 赛题文件与规范可通过 PR 维护。分级版规格使用 schema `0.3`，沿用已有的 `0.2-draft` 题号和路径。任务类型现为 `circuit_reproduction`，不再用全局 `pre_layout` 限定工作范围。新增数字、硅光等任务时，须根据对应的设计流程制定分级标准。
+## 一篇论文，三个挑战等级
 
-## 校验与导出
+**任选一个目标等级开始，高等级包含前面各级的工作与证据。** 不需要先提交低等级成绩，也不会把同一篇论文拆成三道题。
+
+| L1 · 建立前仿基线 | L2 · 验证版图影响 | L3 · 完成 DRC 与复验 |
+| :--- | :--- | :--- |
+| 晶体管级设计、测试平台与前仿性能对照 | L1 + Agent 自动化版图、连接核对、PEX 与同工况后仿 | L2 + 最终版图完整 DRC 零违规、无豁免 |
+| 不要求版图 | 不要求 DRC 清零 | 修版后重新核对连接、提取寄生并复跑后仿 |
+
+等级表示工作深度，不替代题目难度 `difficulty`，也不代表已通过独立验证或流片签核。`pending` 条件仍待确认，`provisional` 阈值仅为候选，不能据此自动判定通过。
+
+**[查看完整分级规则与交付清单 →](LEVELS.md)**
+
+## 开始一次复现
+
+1. **选题并明确等级。** 阅读 [参与规则](PARTICIPATION.md)，打开赛题的 `TASK.md` 和 `spec.yaml`，核对论文、版本、工艺与目标范围。
+2. **带上 Agent，在本地攻关。** 通过合法渠道获取论文，使用有授权的 PDK 与 EDA 环境，按所选等级完成设计、仿真及本地验收。如材料缺失、版本不符或授权不足，先暂停核对。
+3. **留下可复核的记录。** 由 Agent 生成 `REPORT.md`，在本地保留完整证据；公开前审核权限并脱敏，再通过 [oic 客户端](https://github.com/OpenIC-Lab/oic) 或 [成果库投稿流程](https://github.com/OpenIC-Lab/openic-gallery/blob/main/CONTRIBUTING.md) 分享报告。
+
+可以先把这句话交给你的 Agent：
+
+```text
+请阅读 https://openic.tech/oic/join.txt，帮助我了解 OpenIC 接入流程，
+并从公开题库中选择一道适合我当前 EDA 与 PDK 环境的挑战。
+```
+
+如果已经克隆本仓库并安装 `jsonschema`、`PyYAML`，可直接生成某道题的分级任务清单：
+
+```sh
+python import_tasks.py --challenge JSSC-2017-1443 --level L2
+```
+
+可将 `L2` 换为 `L1` 或 `L3`。命令只打印任务范围与累计交付清单，不执行仿真或 DRC，不判定性能通过。在本地 `manifest.json`、`result.json` 和 `REPORT.md` 中记录相同的题号、版本与 `challenge_level`。
+
+## 一道题的文件结构
+
+```text
+<方向>/<challenge_id>/<task_version>/
+├── TASK.md                 # 人可读的设计任务与交付要求
+├── spec.yaml               # 工况、指标、参考值与候选验收阈值
+└── references/paper.pdf    # 自行合法获取，仅在本地保存，不随仓库分发
+```
+
+完整设计和验证证据留在参与者的本地工作目录。论文文件、`references/` 目录和本地论文索引默认由 Git 忽略。
+
+## 贡献赛题与改进规格
+
+欢迎通过 Pull Request 补充任务、纠正来源与指标，或完善验证要求。
+
+1. 在对应方向下维护 `TASK.md` 与 `spec.yaml`，保持题号、版本、来源定位和单位一致。
+2. 按 [分级规则](LEVELS.md) 写清每个等级的范围与证据。新增数字、硅光等任务时，按对应设计流程制定分级标准。
+3. 运行全库校验后提交 PR，说明修改依据与影响。涉及论文的内容只提供引用与合法来源链接。
 
 安装 `jsonschema` 和 `PyYAML` 后，在仓库根目录运行：
 
 ```sh
+# 校验题库结构、schema 与引用关系
 python import_tasks.py
+
+# 导出网站目录
 python import_tasks.py --export catalog.json
-python import_tasks.py --challenge JSSC-2017-1443 --level L2
 ```
 
-前两条命令分别校验全库、导出网站目录。目录的 `levels` 提供等级定义，每题的 `index[].levels` 给出可选项，仍是一题一行。网站按选中的 `challenge_level` 展示累计要求，按题号、版本和等级区分成绩。
+这些检查验证规格结构与引用关系，不替代电路仿真、DRC 或工程结果审核。
 
-第三条命令生成一份 L2 任务清单；可换为 `L1` 或 `L3`。在本地 `manifest.json`、`result.json` 和 `REPORT.md` 中记录 `challenge_level`。命令不执行仿真或 DRC，也不会把待审核的性能标为通过。
+<details>
+<summary><strong>规格、版本与目录导出约定</strong></summary>
 
-运行 `python prepare_sources.py` 可列出论文获取状态，默认不下载文件。仅在获得相应授权后使用下载功能。论文文件、`references/` 目录和本地论文索引默认由 Git 忽略。
+- `field` 标明所属方向，目录须与之对应。不同任务版本的结果不可直接混用。
+- 工况参数使用 `id / label / unit / status / value`。已知值为 `specified`，缺失值为 `pending`；待定字段不得填入假设数值。
+- 论文参考值与验收阈值相互独立，`provisional` 不代表正式通过标准。
+- 来源定位 `source` 与必要的技术说明 `notes` 单独保存，不进入正文默认视图；`source.bundled: false` 表示不附带论文 PDF。
+- 分级版规格使用 schema `0.3`，沿用已有的 `0.2-draft` 题号和路径。任务类型为 `circuit_reproduction`，不再用全局 `pre_layout` 限定工作范围。
+- 导出的 `levels` 提供等级定义，每题的 `index[].levels` 给出可选项，仍是一题一行。网站按 `challenge_level` 展示累计要求，按题号、版本和等级区分成绩。
+
+规范来源：[task.schema.json](task.schema.json) · [levels.json](levels.json) · [import_tasks.py](import_tasks.py)
+
+</details>
+
+<details>
+<summary><strong>论文获取状态与本地材料</strong></summary>
+
+运行下列命令可列出论文获取状态，默认不下载文件：
+
+```sh
+python prepare_sources.py
+```
+
+题库只提供论文引用和来源链接，不分发论文全文。请通过授权渠道获取论文，按需保存到对应赛题版本目录下的 `references/paper.pdf`；仅在具备相应授权时使用脚本的下载功能。
+
+</details>
+
+## 设计留在本地，公开脱敏证据
+
+论文 PDF、商用 PDK、具体网表、原始仿真数据、版图及其他敏感工程信息留在授权环境中。仅提交经人工审核、有权公开且已脱敏的进度、指标、波形和报告。使用云端模型或第三方 Agent，同样须遵守相关授权范围。
+
+**[参与打榜须知与合规声明 →](PARTICIPATION.md)**
+
+---
+
+<p align="center">
+  <strong>Bring Your Agent, Build With Us.</strong><br>
+  <a href="https://github.com/OpenIC-Lab">OpenIC 社区</a> &nbsp; · &nbsp;
+  <a href="https://github.com/OpenIC-Lab/oic">Agent 客户端</a> &nbsp; · &nbsp;
+  <a href="https://github.com/OpenIC-Lab/openic-gallery">复现成果库</a>
+</p>
