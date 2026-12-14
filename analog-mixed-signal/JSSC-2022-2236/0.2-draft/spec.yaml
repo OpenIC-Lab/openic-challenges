@@ -1,0 +1,502 @@
+schema_version: '0.3'
+challenge_id: JSSC-2022-2236
+task_version: 0.2-draft
+display_id: JSSC-2236
+title: A Residue-Current-Locked Hybrid Low-Dropout Regulator Supporting Ultralow Dropout of Sub-50 mV With Fast Settling Time
+  Below 10 ns
+field: analog_mixed_signal
+task_type: circuit_reproduction
+levels:
+- L1
+- L2
+- L3
+status: draft
+trial_readiness: ready_for_local_trial_after_source_and_environment_check
+difficulty: advanced
+source:
+  doi: 10.1109/JSSC.2021.3128815
+  year: 2022
+  venue: JSSC
+  original_number: '2236'
+  authors:
+  - Young-Ha Hwang
+  - Jonghyun Oh
+  - Woo-Seok Choi
+  - Deog-Kyoon Jeong
+  - Jun-Eun Park
+  doi_url: https://doi.org/10.1109/JSSC.2021.3128815
+  full_text_url: null
+  full_text_status: verified_user_supplied
+  expected_pdf_pages: 14
+  verified_pdf_sha256: b151d2db55ca9fb41eee1c33b2609af856e1d6eb06d5bbc77cfbdfe0c33fb069
+  local_material_path: references/paper.pdf
+  bundled: false
+  redistribution: not_verified; do_not_host_or_redistribute
+scope:
+  target_dut: 复现无需外部时钟的混合 LDO。通过余量电流锁定环（RLL）协调模拟细调 RLDO 与异步数字粗调 DLDO，检验在 20 mV 和 50 mV 压差下，负载起点及边沿速度如何影响瞬态恢复。
+  layout_focus: 提取功率管阵列、供电回流、输出电容与负载之间的互连电阻，复核感测点和负载点之间的电压差。检查异步控制线偏斜与误触发，用同一负载波形复跑稳态和瞬态测试。
+  comparison_metric_ids:
+  - drop20
+  - settle20
+  - over20
+  - recover20
+  - drop50
+  - settle50
+  - recover50
+  - drop_light
+  - settle_light
+  - recover_light
+  - reg20
+  - reg50
+  - imax50
+  - area
+  - psr
+  excluded:
+  - schematic_rendering
+  - silicon_measurement
+  - tapeout
+  requirements:
+  - 实现有界余量控制（BRC）、下冲边沿注入、异步指针移位及数字功率管阵列。监视模拟余量电流、VERR 越过 VLOW 或 VHIGH 的时刻和阵列导通数，检查稳态极限环和饱和恢复。
+  - 按图 15 和表 I 区分 100 pF 输出电容与 120 pF 总电容。负载电流由测试平台施加。保留阶跃前后稳态、实际边沿时间和输出极值，缩小仿真步长复查峰值及建立时间。
+  - 加负载与卸负载分别测量。从负载边沿起算，按图 16 标注的 1% 误差带记录最后一次回到带内并保持稳定的时刻，说明边沿时间基准、稳态目标和观察窗。对回摆波形不得只取首次穿越。
+environment:
+  foundry: null
+  node_nm: 65
+  process_variant: 65 nm CMOS，片上输出电容，无外部时钟
+  simulator: any_compatible_licensed_local_simulator
+  require_legal_local_PDK: true
+  missing_or_different_process: BLOCKED or separate explicitly labeled exploration; never claim same-process reproduction
+interfaces:
+  status: proposed_confirm_with_paper
+  ports:
+  - VIN
+  - VSS
+  - VREF
+  - VLOW
+  - VHIGH
+  - VOUT
+conditions:
+- id: fast20
+  label: 20 mV 快阶跃
+  description: VIN 1.2 V、VOUT 1.18 V，24 与 104 mA 间双向切换，边沿短于 0.5 ns。
+  source: 图 16(a)、第 IV 节
+  parameters:
+  - id: cout
+    label: 片上输出电容
+    status: specified
+    value: 100
+    unit: pF
+  - id: ctotal
+    label: 总电容预算
+    status: specified
+    value: 120
+    unit: pF
+  - id: vin
+    label: 输入
+    status: specified
+    value: 1.2
+    unit: V
+  - id: vdo
+    label: 压差
+    status: specified
+    value: 20
+    unit: mV
+  - id: lo
+    label: 低负载
+    status: specified
+    value: 24
+    unit: mA
+  - id: hi
+    label: 高负载
+    status: specified
+    value: 104
+    unit: mA
+  - id: tedge
+    label: 边沿时间
+    status: specified
+    value:
+      op: <
+      value: 0.5
+    unit: ns
+- id: fast50
+  label: 50 mV 快阶跃
+  description: VIN 1 V、VOUT 0.95 V，30 与 130 mA 间双向切换，边沿短于 0.5 ns。
+  source: 图 16(b)、第 IV 节
+  parameters:
+  - id: cout
+    label: 片上输出电容
+    status: specified
+    value: 100
+    unit: pF
+  - id: ctotal
+    label: 总电容预算
+    status: specified
+    value: 120
+    unit: pF
+  - id: vin
+    label: 输入
+    status: specified
+    value: 1
+    unit: V
+  - id: vdo
+    label: 压差
+    status: specified
+    value: 50
+    unit: mV
+  - id: lo
+    label: 低负载
+    status: specified
+    value: 30
+    unit: mA
+  - id: hi
+    label: 高负载
+    status: specified
+    value: 130
+    unit: mA
+  - id: tedge
+    label: 边沿时间
+    status: specified
+    value:
+      op: <
+      value: 0.5
+    unit: ns
+- id: light
+  label: 20 mV 轻载起步
+  description: VIN 1.2 V、VOUT 1.18 V，1 与 51 mA 间双向切换，边沿短于 1 ns。
+  source: 图 17(a)、表 I
+  parameters:
+  - id: cout
+    label: 片上输出电容
+    status: specified
+    value: 100
+    unit: pF
+  - id: ctotal
+    label: 总电容预算
+    status: specified
+    value: 120
+    unit: pF
+  - id: vin
+    label: 输入
+    status: specified
+    value: 1.2
+    unit: V
+  - id: vdo
+    label: 压差
+    status: specified
+    value: 20
+    unit: mV
+  - id: lo
+    label: 低负载
+    status: specified
+    value: 1
+    unit: mA
+  - id: hi
+    label: 高负载
+    status: specified
+    value: 51
+    unit: mA
+  - id: tedge
+    label: 边沿时间
+    status: specified
+    value:
+      op: <
+      value: 1
+    unit: ns
+- id: dc
+  label: 直流负载扫描
+  description: 固定 VIN 1.2 V，分别设定 20 和 50 mV 压差，逐步增加负载。比较 BRC 开关前后稳压区的变化。
+  source: 图 20–22、表 I
+  parameters:
+  - id: vin
+    label: 输入
+    status: specified
+    value: 1.2
+    unit: V
+  - id: vdo
+    label: 压差
+    status: specified
+    value:
+    - 20
+    - 50
+    unit: mV
+- id: ripple
+  label: 小信号纹波
+  description: VIN 1.2 V、压差 50 mV，在 1 至 150 mA 负载范围测量 1 MHz 小信号传递。图 25(a) 的 55 mVpp 大信号注入另列。
+  source: 图 25(b)、(c)，表 I
+  parameters:
+  - id: vin
+    label: 输入
+    status: specified
+    value: 1.2
+    unit: V
+  - id: vdo
+    label: 压差
+    status: specified
+    value: 50
+    unit: mV
+  - id: freq
+    label: 纹波频率
+    status: specified
+    value: 1
+    unit: MHz
+  - id: imin
+    label: 最低负载
+    status: specified
+    value: 1
+    unit: mA
+  - id: imax
+    label: 最高负载
+    status: specified
+    value: 150
+    unit: mA
+metrics:
+- id: drop20
+  condition_id: fast20
+  label: 加负载下冲
+  unit: mV
+  definition: 从加负载前稳态到瞬态谷底的压降。
+  paper_reference:
+    kind: measured
+    status: specified
+    value: 76
+    source: 图 16(a)、第 IV 节
+  reporting_required: true
+  acceptance:
+    required: false
+    status: pending
+- id: settle20
+  condition_id: fast20
+  label: 加负载建立时间
+  unit: ns
+  definition: 24→104 mA 的下冲恢复时间。
+  paper_reference:
+    kind: measured
+    status: specified
+    value: 8.12
+    source: 图 16(a)、第 IV 节
+  reporting_required: true
+  acceptance:
+    required: false
+    status: pending
+- id: over20
+  condition_id: fast20
+  label: 卸负载过冲
+  unit: mV
+  definition: 反向阶跃后瞬态峰值相对卸载前稳态的增量。
+  paper_reference:
+    kind: measured
+    status: specified
+    value: 65
+    source: 图 16(a)、第 IV 节
+  reporting_required: true
+  acceptance:
+    required: false
+    status: pending
+- id: recover20
+  condition_id: fast20
+  label: 卸负载建立时间
+  unit: ns
+  definition: 104→24 mA 的过冲恢复时间。
+  paper_reference:
+    kind: measured
+    status: specified
+    value: 56
+    source: 图 16(a)、第 IV 节
+  reporting_required: true
+  acceptance:
+    required: false
+    status: pending
+- id: drop50
+  condition_id: fast50
+  label: 加负载下冲
+  unit: mV
+  definition: 30→130 mA 的压降幅值。
+  paper_reference:
+    kind: measured
+    status: specified
+    value: 109
+    source: 图 16(b)、第 IV 节
+  reporting_required: true
+  acceptance:
+    required: false
+    status: pending
+- id: settle50
+  condition_id: fast50
+  label: 加负载建立时间
+  unit: ns
+  definition: 30→130 mA 的下冲恢复时间。
+  paper_reference:
+    kind: measured
+    status: specified
+    value: 8.72
+    source: 图 16(b)、第 IV 节
+  reporting_required: true
+  acceptance:
+    required: false
+    status: pending
+- id: recover50
+  condition_id: fast50
+  label: 卸负载建立时间
+  unit: ns
+  definition: 130→30 mA 的过冲恢复时间。
+  paper_reference:
+    kind: measured
+    status: specified
+    value: 93
+    source: 图 16(b)、第 IV 节
+  reporting_required: true
+  acceptance:
+    required: false
+    status: pending
+- id: drop_light
+  condition_id: light
+  label: 加负载下冲
+  unit: mV
+  definition: 1→51 mA 的压降幅值。
+  paper_reference:
+    kind: measured
+    status: specified
+    value: 116
+    source: 图 17(a)、表 I
+  reporting_required: true
+  acceptance:
+    required: false
+    status: pending
+- id: settle_light
+  condition_id: light
+  label: 加负载建立时间
+  unit: ns
+  definition: 1→51 mA 的下冲恢复时间。
+  paper_reference:
+    kind: measured
+    status: specified
+    value: 19.3
+    source: 图 17(a)、表 I
+  reporting_required: true
+  acceptance:
+    required: false
+    status: pending
+- id: recover_light
+  condition_id: light
+  label: 卸负载建立时间
+  unit: ns
+  definition: 51→1 mA 的过冲恢复时间。
+  paper_reference:
+    kind: measured
+    status: specified
+    value: 35
+    source: 表 I
+  reporting_required: true
+  acceptance:
+    required: false
+    status: pending
+- id: reg20
+  condition_id: dc
+  label: 20 mV 负载调整率
+  unit: mV/mA
+  definition: 20 mV 压差下稳压区的输出电压变化量与负载变化量之比，取绝对值。
+  paper_reference:
+    kind: measured
+    status: specified
+    value: 0.06
+    source: 图 20–22、表 I
+  reporting_required: true
+  acceptance:
+    required: false
+    status: pending
+- id: reg50
+  condition_id: dc
+  label: 50 mV 负载调整率
+  unit: mV/mA
+  definition: 同一提取方法，改用 50 mV 压差。
+  paper_reference:
+    kind: measured
+    status: specified
+    value:
+      op: <
+      value: 0.01
+    source: 图 20–22、表 I
+  reporting_required: true
+  acceptance:
+    required: false
+    status: pending
+- id: imax50
+  condition_id: dc
+  label: 50 mV 最大负载
+  unit: mA
+  definition: 维持稳压的最大负载，说明失稳或失调判据。
+  paper_reference:
+    kind: measured
+    status: specified
+    value: 250
+    source: 图 22、第 IV 节
+  reporting_required: true
+  acceptance:
+    required: false
+    status: pending
+- id: area
+  condition_id: dc
+  label: 有源面积
+  unit: mm²
+  definition: 按图 15 边界统计，说明片上电容与测试负载的计入方式。
+  paper_reference:
+    kind: measured
+    status: specified
+    value: 0.079
+    source: 图 15、表 I
+  reporting_required: true
+  acceptance:
+    required: false
+    status: pending
+- id: psr
+  condition_id: ripple
+  label: 1 MHz PSR
+  unit: dB
+  definition: 按 20 log₁₀(输出纹波幅度/输入纹波幅度) 报告各负载点和最差值，保留负号。
+  paper_reference:
+    kind: measured
+    status: specified
+    value: -19
+    source: 图 25(b)、(c)，表 I
+  reporting_required: true
+  acceptance:
+    required: false
+    status: pending
+deliverables:
+  required_roles:
+  - netlist
+  - testbench
+  - measurement_code
+  - raw_evidence
+  - manifest_json
+  - result_json
+  - replay_instructions
+  - design_report
+  agent_generated:
+  - netlist
+  - testbench
+  - measurement_code
+  - replay_instructions
+  - design_report
+  local_only_by_default: true
+review:
+  acceptance_status: pending
+  release_status: not_published
+  blockers:
+  - 24→104 mA 工况按图 16(a) 和第 IV 节取 8.12 ns，表 I 另列 8.2 ns。低于 10 ns 的结论仅适用于指定加负载工况。轻载起步和反向卸载须分别报告。
+  - 记录功率管尺寸、负载寄生、BRC 边界设置和稳压有效区间。不得将 50 mV 压差下的电流能力套用于 20 mV，也不得把总电容全部并到输出端。
+privacy:
+  local_artifacts_only_by_default: true
+  forbid_default_upload:
+  - PDK
+  - license_info
+  - private_netlist
+  - layout_database
+  - extracted_netlist
+  - rule_decks
+  - physical_verification_reports
+  - raw_waveforms
+  - full_logs
+  - full_agent_trajectory
+  public_receipt: whitelist_structured_status_after_user_authorization
+  verification_level: L0/L1 local protocol evidence only; independent verification separate

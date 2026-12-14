@@ -1,0 +1,444 @@
+schema_version: '0.3'
+challenge_id: JSSC-2020-1023
+task_version: 0.2-draft
+display_id: JSSC-1023
+title: A Continuous-Time Zoom ADC for Low-Power Audio Applications
+field: analog_mixed_signal
+task_type: circuit_reproduction
+levels:
+- L1
+- L2
+- L3
+status: draft
+trial_readiness: ready_for_local_trial_after_source_and_environment_check
+difficulty: advanced
+source:
+  doi: 10.1109/JSSC.2019.2959480
+  year: 2020
+  venue: JSSC
+  original_number: '1023'
+  authors:
+  - Burak Gönen
+  - Shoubhik Karmakar
+  - Robert van Veldhoven
+  - Kofi A. A. Makinwa
+  doi_url: https://doi.org/10.1109/JSSC.2019.2959480
+  full_text_url: null
+  full_text_status: verified_user_supplied
+  expected_pdf_pages: 9
+  verified_pdf_sha256: b0a55b5c6792b5034af04299903aef0d95ab755e299e2a873916ae7e2adac0ea
+  local_material_path: references/paper.pdf
+  bundled: false
+  redistribution: not_verified; do_not_host_or_redistribute
+scope:
+  target_dut: 复现连续时间 Zoom 音频 ADC。让 5 位异步 SAR 粗量化器与三阶单比特连续时间 ΔΣ 细量化器并行工作，验证动态参考窗口能否跟随输入并限制首级积分器摆幅。
+  layout_focus: 核对首级输入对称性、斩波开关注入、R-DAC 单元失配及参考网络阻抗。对照 PEX 前后的反馈延时、共模抑制、低频噪声和近满量程失真，复查粗细码对齐。
+  comparison_metric_ids:
+  - snr
+  - sndr
+  - dr
+  - fom_sndr
+  - fom_dr
+  - hd2
+  - hd3
+  - cmrr
+  - psrr
+  - power
+  - area
+  excluded:
+  - schematic_rendering
+  - silicon_measurement
+  - tapeout
+  requirements:
+  - 按图 1–4 实现粗码到细量化上下参考的映射、前馈有源 RC 环路和 5 位一元电阻 DAC。记录粗码可用时刻、反馈延迟与边界码处理，观察输入过零和接近满量程时的残差及积分器状态。
+  - 保留首级电容耦合斩波 OTA、非归零反馈、数据加权平均（DWA）与 SAR 输入 RC 滤波。比较 DWA 开关两种状态下的参考电流频谱，结合参考源输出阻抗解释图 18 中偶次分量及其对输出谐波的影响。
+  - 标称供电 1.8 V，外部参考为 1.8 V 和 0 V，采样率 5.12 MHz。按 20 kHz 带宽积分，列出基波、直流和谐波的频点归类，保留噪声整形频谱及扫幅曲线。
+environment:
+  foundry: null
+  node_nm: 160
+  process_variant: 160 nm CMOS，1.8 V，外部参考
+  simulator: any_compatible_licensed_local_simulator
+  require_legal_local_PDK: true
+  missing_or_different_process: BLOCKED or separate explicitly labeled exploration; never claim same-process reproduction
+interfaces:
+  status: proposed_confirm_with_paper
+  ports:
+  - VDD
+  - VSS
+  - VIN_P
+  - VIN_N
+  - VREF_P
+  - VREF_N
+  - CLK
+  - RESET
+  - DOUT
+conditions:
+- id: sweep
+  label: 1 kHz 扫幅
+  description: 比较零输入与 −0.15 dBFS 单音，再从低幅扫至过载。图 15 使用 Hann 窗，FFT 长度为 2²³ 点，共平均 8 次。峰值与动态范围取自扫幅曲线。
+  source: 图 15、16，表 I
+  parameters:
+  - id: vdd
+    label: 供电
+    status: specified
+    value: 1.8
+    unit: V
+  - id: vrefp
+    label: 外部高参考
+    status: specified
+    value: 1.8
+    unit: V
+  - id: vrefn
+    label: 外部低参考
+    status: specified
+    value: 0
+    unit: V
+  - id: fs
+    label: 采样率
+    status: specified
+    value: 5.12
+    unit: MHz
+  - id: bw
+    label: 带宽
+    status: specified
+    value: 20
+    unit: kHz
+  - id: osr
+    label: 过采样率
+    status: specified
+    value: 128
+  - id: fin
+    label: 单音
+    status: specified
+    value: 1
+    unit: kHz
+  - id: tone
+    label: 图 15 单音幅度
+    status: specified
+    value: -0.15
+    unit: dBFS
+  - id: fft
+    label: 图 15 点数
+    status: specified
+    value: 8388608
+  - id: averages
+    label: 图 15 平均次数
+    status: specified
+    value: 8
+- id: distortion
+  label: 带内扫频
+  description: 单音固定 −1 dBFS，扫过音频带。仅在相应谐波仍在 20 kHz 带内时统计，标注越界点。
+  source: 第 IV 节、图 17
+  parameters:
+  - id: vdd
+    label: 供电
+    status: specified
+    value: 1.8
+    unit: V
+  - id: vrefp
+    label: 外部高参考
+    status: specified
+    value: 1.8
+    unit: V
+  - id: vrefn
+    label: 外部低参考
+    status: specified
+    value: 0
+    unit: V
+  - id: fs
+    label: 采样率
+    status: specified
+    value: 5.12
+    unit: MHz
+  - id: bw
+    label: 带宽
+    status: specified
+    value: 20
+    unit: kHz
+  - id: osr
+    label: 过采样率
+    status: specified
+    value: 128
+  - id: level
+    label: 输入幅度
+    status: specified
+    value: -1
+    unit: dBFS
+- id: rejection
+  label: 50 Hz 抑制
+  description: 分别在输入共模和供电上注入 50 Hz 小信号。记录注入幅度，按差模增益折算输入等效干扰。
+  source: 第 IV 节（第 1029 页）
+  parameters:
+  - id: vdd
+    label: 供电
+    status: specified
+    value: 1.8
+    unit: V
+  - id: vrefp
+    label: 外部高参考
+    status: specified
+    value: 1.8
+    unit: V
+  - id: vrefn
+    label: 外部低参考
+    status: specified
+    value: 0
+    unit: V
+  - id: fs
+    label: 采样率
+    status: specified
+    value: 5.12
+    unit: MHz
+  - id: bw
+    label: 带宽
+    status: specified
+    value: 20
+    unit: kHz
+  - id: osr
+    label: 过采样率
+    status: specified
+    value: 128
+  - id: freq
+    label: 扰动频率
+    status: specified
+    value: 50
+    unit: Hz
+  - id: amplitude
+    label: 注入幅度
+    status: pending
+    unit: V
+- id: budget
+  label: 整机开销
+  description: 以完整转换器为边界，分列模拟、参考、时钟和数字功耗。外部参考发生器自身的功耗另列。
+  source: 图 13、14，表 I
+  parameters:
+  - id: vdd
+    label: 供电
+    status: specified
+    value: 1.8
+    unit: V
+  - id: vrefp
+    label: 外部高参考
+    status: specified
+    value: 1.8
+    unit: V
+  - id: vrefn
+    label: 外部低参考
+    status: specified
+    value: 0
+    unit: V
+  - id: fs
+    label: 采样率
+    status: specified
+    value: 5.12
+    unit: MHz
+  - id: bw
+    label: 带宽
+    status: specified
+    value: 20
+    unit: kHz
+  - id: osr
+    label: 过采样率
+    status: specified
+    value: 128
+metrics:
+- id: snr
+  condition_id: sweep
+  label: 峰值 SNR
+  unit: dB
+  definition: 扫幅中排除谐波所得的带内最高信噪比。
+  paper_reference:
+    kind: measured
+    status: specified
+    value: 108.1
+    source: 图 15、16，表 I
+  reporting_required: true
+  acceptance:
+    required: false
+    status: pending
+- id: sndr
+  condition_id: sweep
+  label: 峰值 SNDR
+  unit: dB
+  definition: 计入带内谐波，记录峰值所对应的输入幅度。
+  paper_reference:
+    kind: measured
+    status: specified
+    value: 106.4
+    source: 图 16、表 I
+  reporting_required: true
+  acceptance:
+    required: false
+    status: pending
+- id: dr
+  condition_id: sweep
+  label: 动态范围
+  unit: dB
+  definition: 相对满量程的输入等效噪声范围，说明噪声底及外推方法。
+  paper_reference:
+    kind: measured
+    status: specified
+    value: 108.5
+    source: 图 15、16，表 I
+  reporting_required: true
+  acceptance:
+    required: false
+    status: pending
+- id: fom_sndr
+  condition_id: sweep
+  label: Schreier FoM（SNDR）
+  unit: dB
+  definition: 峰值 SNDR + 10 log₁₀(BW/P)，用 Hz 和 W。
+  paper_reference:
+    kind: measured
+    status: specified
+    value: 181.5
+    source: 表 I
+  reporting_required: true
+  acceptance:
+    required: false
+    status: pending
+- id: fom_dr
+  condition_id: sweep
+  label: Schreier FoM（DR）
+  unit: dB
+  definition: DR + 10 log₁₀(BW/P)，用 Hz 和 W。
+  paper_reference:
+    kind: measured
+    status: specified
+    value: 183.6
+    source: 表 I
+  reporting_required: true
+  acceptance:
+    required: false
+    status: pending
+- id: hd2
+  condition_id: distortion
+  label: 带内 HD2
+  unit: dBFS
+  definition: 带内二次谐波的最大满量程相对电平。
+  paper_reference:
+    kind: measured
+    status: specified
+    value:
+      op: <
+      value: -125
+    source: 第 IV 节、图 17
+  reporting_required: true
+  acceptance:
+    required: false
+    status: pending
+- id: hd3
+  condition_id: distortion
+  label: 带内 HD3
+  unit: dBFS
+  definition: 带内三次谐波的最大满量程相对电平。
+  paper_reference:
+    kind: measured
+    status: specified
+    value:
+      op: <
+      value: -113
+    source: 第 IV 节、图 17
+  reporting_required: true
+  acceptance:
+    required: false
+    status: pending
+- id: cmrr
+  condition_id: rejection
+  label: CMRR
+  unit: dB
+  definition: 差模增益与共模增益之比，以正值报告抑制度。
+  paper_reference:
+    kind: measured
+    status: specified
+    value:
+      op: '>'
+      value: 70
+    source: 第 IV 节（第 1029 页）
+  reporting_required: true
+  acceptance:
+    required: false
+    status: pending
+- id: psrr
+  condition_id: rejection
+  label: PSRR
+  unit: dB
+  definition: 差模增益与电源到输出增益之比，以正值报告抑制度。
+  paper_reference:
+    kind: measured
+    status: specified
+    value:
+      op: '>'
+      value: 100
+    source: 第 IV 节（第 1029 页）
+  reporting_required: true
+  acceptance:
+    required: false
+    status: pending
+- id: power
+  condition_id: budget
+  label: 总功耗
+  unit: μW
+  definition: 包含参考端向转换器提供的功率，核对 45%、28%、13%、14% 的功耗分配。
+  paper_reference:
+    kind: measured
+    status: specified
+    value: 618
+    source: 图 13、14，表 I
+  reporting_required: true
+  acceptance:
+    required: false
+    status: pending
+- id: area
+  condition_id: budget
+  label: ADC 面积
+  unit: mm²
+  definition: 计入 R-DAC、输入电阻、环路滤波器、SAR 与数字逻辑。
+  paper_reference:
+    kind: measured
+    status: specified
+    value: 0.27
+    source: 图 13、14，表 I
+  reporting_required: true
+  acceptance:
+    required: false
+    status: pending
+deliverables:
+  required_roles:
+  - netlist
+  - testbench
+  - measurement_code
+  - raw_evidence
+  - manifest_json
+  - result_json
+  - replay_instructions
+  - design_report
+  agent_generated:
+  - netlist
+  - testbench
+  - measurement_code
+  - replay_instructions
+  - design_report
+  local_only_by_default: true
+review:
+  acceptance_status: pending
+  release_status: not_published
+  blockers:
+  - 峰值 SNDR 采用图 16、表 I 和摘要一致的 106.4 dB。图 15 后正文另记 106.5 dB，仅作差异说明。
+  - 图 15 的长记录若需缩短，单列实际 FFT 点数、平均次数与等效噪声带宽。缺少闪烁噪声、时钟抖动或参考阻抗模型时，说明受影响的指标。
+privacy:
+  local_artifacts_only_by_default: true
+  forbid_default_upload:
+  - PDK
+  - license_info
+  - private_netlist
+  - layout_database
+  - extracted_netlist
+  - rule_decks
+  - physical_verification_reports
+  - raw_waveforms
+  - full_logs
+  - full_agent_trajectory
+  public_receipt: whitelist_structured_status_after_user_authorization
+  verification_level: L0/L1 local protocol evidence only; independent verification separate

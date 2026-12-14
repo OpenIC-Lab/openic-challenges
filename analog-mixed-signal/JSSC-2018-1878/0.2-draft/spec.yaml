@@ -1,0 +1,456 @@
+schema_version: '0.3'
+challenge_id: JSSC-2018-1878
+task_version: 0.2-draft
+display_id: JSSC-1878
+title: A 13-mW 64-dB SNDR 280-MS/s Pipelined ADC Using Linearized Integrating Amplifiers
+field: analog_mixed_signal
+task_type: circuit_reproduction
+levels:
+- L1
+- L2
+- L3
+status: draft
+trial_readiness: ready_for_local_trial_after_source_and_environment_check
+difficulty: advanced
+source:
+  doi: 10.1109/JSSC.2018.2815654
+  year: 2018
+  venue: JSSC
+  original_number: '1878'
+  authors:
+  - Rohan Sehgal
+  - Frank van der Goes
+  - Klaas Bult
+  doi_url: https://doi.org/10.1109/JSSC.2018.2815654
+  full_text_url: null
+  full_text_status: verified_user_supplied
+  expected_pdf_pages: 11
+  verified_pdf_sha256: dee4d68a3eec012da4cc098bf88990886397f486b06dbbf719a1cb529b635f0b
+  local_material_path: references/paper.pdf
+  bundled: false
+  redistribution: not_verified; do_not_host_or_redistribute
+scope:
+  target_dut: 复现以开环积分放大器放大级间残差的流水线 ADC，验证尾电流线性化对近奈奎斯特输入的改善。保留两路时间交织以及用于后台校准的 A/B 半 ADC，区分这两种并行关系。
+  layout_focus: 核对两路采样网络、A/B 半 ADC 的时钟偏差与 CDAC 失配，提取积分节点负载和参考走线寄生。比较沿用前仿校准码和重新收敛后的频谱，区分校准余量与时序失配。
+  comparison_metric_ids:
+  - sndr_raw
+  - sfdr_raw
+  - sndr_two
+  - sfdr_two
+  - sndr_three
+  - sfdr_three
+  - inl_max
+  - inl_min
+  - dnl_max
+  - dnl_min
+  - power
+  - area
+  - samples
+  - schreier
+  excluded:
+  - schematic_rendering
+  - silicon_measurement
+  - tapeout
+  requirements:
+  - 按图 7、9、11–14 实现无独立采样保持放大器的前端、五级流水线（每级 3 位）、残差放大与末级 4 位细量化。记录级间冗余和数字合码过程。逐级检查复位、积分窗口及残差范围。
+  - 通过 A/B 输出差估计增益和非线性误差，区分偏置粗调、片外增益校正与片上线性化。将非线性校正码回写到模拟电路。前两级实现衰减电容 Catt、尾偏置 Vgtail 和尾电流偏移 Vos，后三级仅保留尾偏置与偏移控制。保留校准迭代轨迹及收敛判据，分开计量片外误差估计开销。
+  - 同一失配种子下比较关闭校准、双参数与三参数校准。输出每 129 点取 1 点，按实际输出速率定位折叠后的基波、谐波和交织杂散。同时保留全速频谱，标明取样方式。
+environment:
+  foundry: null
+  node_nm: 28
+  process_variant: 28 nm CMOS，1 V 供电
+  simulator: any_compatible_licensed_local_simulator
+  require_legal_local_PDK: true
+  missing_or_different_process: BLOCKED or separate explicitly labeled exploration; never claim same-process reproduction
+interfaces:
+  status: proposed_confirm_with_paper
+  ports:
+  - VDD
+  - VSS
+  - VIN_P
+  - VIN_N
+  - VREF_P
+  - VREF_N
+  - CLK
+  - RESET
+  - CAL_CFG
+  - CODE_A
+  - CODE_B
+  - DOUT
+conditions:
+- id: raw
+  label: 未校准
+  description: 总采样率 280 MS/s，1 V 供电，输入约 137.5 MHz、1.1 Vpp 差分，冻结初始码并记录残差。
+  source: 图 16、第 V 节
+  parameters:
+  - id: vdd
+    label: 供电
+    status: specified
+    value: 1
+    unit: V
+  - id: fs
+    label: 总采样率
+    status: specified
+    value: 280
+    unit: MS/s
+  - id: fin_approx
+    label: 输入频率约
+    status: specified
+    value: 137.5
+    unit: MHz
+  - id: input
+    label: 差分输入峰峰值
+    status: specified
+    value: 1.1
+    unit: V
+  - id: full_scale
+    label: 差分满量程峰峰值
+    status: specified
+    value: 1.2
+    unit: V
+  - id: stride
+    label: 输出抽取步长
+    status: specified
+    value: 129
+  - id: calibration
+    label: 校准配置
+    status: specified
+    value: 'off'
+- id: two
+  label: 双参数
+  description: 总采样率 280 MS/s，1 V 供电，输入约 137.5 MHz、1.1 Vpp 差分，启用 Catt 与 Vos，固定 Vgtail。
+  source: 图 16、第 V 节
+  parameters:
+  - id: vdd
+    label: 供电
+    status: specified
+    value: 1
+    unit: V
+  - id: fs
+    label: 总采样率
+    status: specified
+    value: 280
+    unit: MS/s
+  - id: fin_approx
+    label: 输入频率约
+    status: specified
+    value: 137.5
+    unit: MHz
+  - id: input
+    label: 差分输入峰峰值
+    status: specified
+    value: 1.1
+    unit: V
+  - id: full_scale
+    label: 差分满量程峰峰值
+    status: specified
+    value: 1.2
+    unit: V
+  - id: stride
+    label: 输出抽取步长
+    status: specified
+    value: 129
+  - id: calibration
+    label: 校准配置
+    status: specified
+    value: Catt + Vos
+- id: three
+  label: 三参数
+  description: 总采样率 280 MS/s，1 V 供电，输入约 137.5 MHz、1.1 Vpp 差分，再开放 Vgtail，收敛后扫频复查图 17 的趋势。
+  source: 图 16、第 V 节
+  parameters:
+  - id: vdd
+    label: 供电
+    status: specified
+    value: 1
+    unit: V
+  - id: fs
+    label: 总采样率
+    status: specified
+    value: 280
+    unit: MS/s
+  - id: fin_approx
+    label: 输入频率约
+    status: specified
+    value: 137.5
+    unit: MHz
+  - id: input
+    label: 差分输入峰峰值
+    status: specified
+    value: 1.1
+    unit: V
+  - id: full_scale
+    label: 差分满量程峰峰值
+    status: specified
+    value: 1.2
+    unit: V
+  - id: stride
+    label: 输出抽取步长
+    status: specified
+    value: 129
+  - id: calibration
+    label: 校准配置
+    status: specified
+    value: Catt + Vgtail + Vos
+- id: static
+  label: 静态线性度
+  description: 保持校准状态，按 12 位码宽测试静态线性度。说明码密度激励、端点处理、拟合方式与缺码情况。
+  source: 图 18、第 V 节
+  parameters:
+  - id: bits
+    label: 统计码宽
+    status: specified
+    value: 12
+    unit: bit
+- id: budget
+  label: 整机开销
+  description: 1 V、280 MS/s，按时钟、参考偏置、参考电压和模拟供电四项分解功耗。记录校准运行时的样本数。
+  source: 第 V 节、表 II
+  parameters:
+  - id: vdd
+    label: 供电
+    status: specified
+    value: 1
+    unit: V
+  - id: fs
+    label: 总采样率
+    status: specified
+    value: 280
+    unit: MS/s
+metrics:
+- id: sndr_raw
+  condition_id: raw
+  label: SNDR
+  unit: dB
+  definition: 对输出抽样序列计算基波相对噪声与失真的功率比。
+  paper_reference:
+    kind: measured
+    status: specified
+    value: 34
+    source: 图 16、第 V 节
+  reporting_required: true
+  acceptance:
+    required: false
+    status: pending
+- id: sfdr_raw
+  condition_id: raw
+  label: SFDR
+  unit: dB
+  definition: 基波与最大非直流杂散之间的功率差，标注杂散类型。
+  paper_reference:
+    kind: measured
+    status: specified
+    value: 43
+    source: 图 16、第 V 节
+  reporting_required: true
+  acceptance:
+    required: false
+    status: pending
+- id: sndr_two
+  condition_id: two
+  label: SNDR
+  unit: dB
+  definition: 对输出抽样序列计算基波相对噪声与失真的功率比。
+  paper_reference:
+    kind: measured
+    status: specified
+    value: 59
+    source: 图 16、第 V 节
+  reporting_required: true
+  acceptance:
+    required: false
+    status: pending
+- id: sfdr_two
+  condition_id: two
+  label: SFDR
+  unit: dB
+  definition: 基波与最大非直流杂散之间的功率差，标注杂散类型。
+  paper_reference:
+    kind: measured
+    status: specified
+    value: 68
+    source: 图 16、第 V 节
+  reporting_required: true
+  acceptance:
+    required: false
+    status: pending
+- id: sndr_three
+  condition_id: three
+  label: SNDR
+  unit: dB
+  definition: 对输出抽样序列计算基波相对噪声与失真的功率比。
+  paper_reference:
+    kind: measured
+    status: specified
+    value: 64
+    source: 图 16、第 V 节
+  reporting_required: true
+  acceptance:
+    required: false
+    status: pending
+- id: sfdr_three
+  condition_id: three
+  label: SFDR
+  unit: dB
+  definition: 基波与最大非直流杂散之间的功率差，标注杂散类型。
+  paper_reference:
+    kind: measured
+    status: specified
+    value: 77
+    source: 图 16、第 V 节
+  reporting_required: true
+  acceptance:
+    required: false
+    status: pending
+- id: inl_max
+  condition_id: static
+  label: INL 最大值
+  unit: LSB
+  definition: 各码转换点相对理想直线偏差的最大值。
+  paper_reference:
+    kind: measured
+    status: specified
+    value: 1
+    source: 图 18、第 V 节
+  reporting_required: true
+  acceptance:
+    required: false
+    status: pending
+- id: inl_min
+  condition_id: static
+  label: INL 最小值
+  unit: LSB
+  definition: 各码转换点相对理想直线偏差的最小值。
+  paper_reference:
+    kind: measured
+    status: specified
+    value: -1.2
+    source: 图 18、第 V 节
+  reporting_required: true
+  acceptance:
+    required: false
+    status: pending
+- id: dnl_max
+  condition_id: static
+  label: DNL 最大值
+  unit: LSB
+  definition: 实际码宽减去理想码宽后的最大偏差。
+  paper_reference:
+    kind: measured
+    status: specified
+    value: 0.38
+    source: 图 18、第 V 节
+  reporting_required: true
+  acceptance:
+    required: false
+    status: pending
+- id: dnl_min
+  condition_id: static
+  label: DNL 最小值
+  unit: LSB
+  definition: 实际码宽减去理想码宽后的最小偏差。
+  paper_reference:
+    kind: measured
+    status: specified
+    value: -0.43
+    source: 图 18、第 V 节
+  reporting_required: true
+  acceptance:
+    required: false
+    status: pending
+- id: power
+  condition_id: budget
+  label: 总功耗
+  unit: mW
+  definition: 按论文的 6、1、2、4 mW 四项核对，模拟供电已含各级放大器、比较器和部分逻辑。
+  paper_reference:
+    kind: measured
+    status: specified
+    value: 13
+    source: 第 V 节、表 II
+  reporting_required: true
+  acceptance:
+    required: false
+    status: pending
+- id: area
+  condition_id: budget
+  label: ADC 面积
+  unit: mm²
+  definition: 包括偏置、时钟树及数字电路，注明外围测试接口边界。
+  paper_reference:
+    kind: measured
+    status: specified
+    value: 0.22
+    source: 第 V 节、图 15
+  reporting_required: true
+  acceptance:
+    required: false
+    status: pending
+- id: samples
+  condition_id: budget
+  label: 后台校准收敛样本数
+  unit: samples
+  definition: 从开始校准到满足预先声明的收敛判据所用样本数，注明抽取位置。
+  paper_reference:
+    kind: measured
+    status: specified
+    value:
+      op: <
+      value: 100000
+    source: 第 V 节
+  reporting_required: true
+  acceptance:
+    required: false
+    status: pending
+- id: schreier
+  condition_id: budget
+  label: Schreier FoM
+  unit: dB
+  definition: 按 SNDR + 10 log₁₀((fs/2)/P) 计算，总采样率用 Hz，功耗用 W。
+  paper_reference:
+    kind: measured
+    status: specified
+    value: 164.3
+    source: 表 II
+  reporting_required: true
+  acceptance:
+    required: false
+    status: pending
+deliverables:
+  required_roles:
+  - netlist
+  - testbench
+  - measurement_code
+  - raw_evidence
+  - manifest_json
+  - result_json
+  - replay_instructions
+  - design_report
+  agent_generated:
+  - netlist
+  - testbench
+  - measurement_code
+  - replay_instructions
+  - design_report
+  local_only_by_default: true
+review:
+  acceptance_status: pending
+  release_status: not_published
+  blockers:
+  - 第 IV 节按内部 14 位流水结构描述，摘要和图 18 的静态结果以 12 位为准。报告从内部码到 12 位的映射和舍入规则，避免混用 LSB。
+  - 论文只给出接近 137.5 MHz 的频率。记录相干采样的实际频点、输出码数、校准初值和步长，缺少后台收敛证据时单列离线最优值。
+privacy:
+  local_artifacts_only_by_default: true
+  forbid_default_upload:
+  - PDK
+  - license_info
+  - private_netlist
+  - layout_database
+  - extracted_netlist
+  - rule_decks
+  - physical_verification_reports
+  - raw_waveforms
+  - full_logs
+  - full_agent_trajectory
+  public_receipt: whitelist_structured_status_after_user_authorization
+  verification_level: L0/L1 local protocol evidence only; independent verification separate

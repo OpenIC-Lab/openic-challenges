@@ -1,0 +1,370 @@
+schema_version: '0.3'
+challenge_id: JSSC-2018-3356
+task_version: 0.2-draft
+display_id: JSSC-3356
+title: A Compact Resistor-Based CMOS Temperature Sensor With an Inaccuracy of 0.12 °C (3σ) and a Resolution FoM of 0.43 pJ·K²
+  in 65-nm CMOS
+field: analog_mixed_signal
+task_type: circuit_reproduction
+levels:
+- L1
+- L2
+- L3
+status: draft
+trial_readiness: ready_for_local_trial_after_source_and_environment_check
+difficulty: advanced
+source:
+  doi: 10.1109/JSSC.2018.2871622
+  year: 2018
+  venue: JSSC
+  original_number: '3356'
+  authors:
+  - Woojun Choi
+  - Yongtae Lee
+  - Seonhong Kim
+  - Sanghoon Lee
+  - Jieun Jang
+  - Junhyun Chun
+  - Kofi A. A. Makinwa
+  - Youngcheol Chae
+  doi_url: https://doi.org/10.1109/JSSC.2018.2871622
+  full_text_url: null
+  full_text_status: verified_user_supplied
+  expected_pdf_pages: 12
+  verified_pdf_sha256: e3ad0add2a43995601784fbfd2db869ff22ff2189781b7c1ba42a0a6dbf744f4
+  local_material_path: references/paper.pdf
+  bundled: false
+  redistribution: not_verified; do_not_host_or_redistribute
+scope:
+  target_dut: 复现基于 RC 多相滤波器（PPF）与锁频环（FLL）的片上温度传感器。以硅化 p 型多晶硅电阻为主，使用 n 型版本对照，在相同输出数据上检验周期拟合对校准残差的影响。
+  layout_focus: 匹配 PPF 两相 RC 网络，提取过零检测器输入、振荡器及电荷泵节点的寄生。先沿用前仿校正参数，再单列重新校准结果，复查温频曲线、锁定、跨样本误差和时间抖动。
+  comparison_metric_ids:
+  - p_period_2
+  - p_period_1
+  - n_period_2
+  - p_freq_2
+  - n_freq_2
+  - p_resolution
+  - n_resolution
+  - power
+  - energy
+  - fom
+  - area
+  - sensitivity
+  excluded:
+  - schematic_rendering
+  - silicon_measurement
+  - tapeout
+  requirements:
+  - 按图 10–13 实现 PPF、过零检测器、电荷泵、环路滤波与电流控制环形振荡器。用固定外部偏置检查启动和锁定，提取两类电阻的温频曲线。图 15 中 p 型约从 52 降至 40 MHz，n 型约从 48 降至 38 MHz。
+  - 每个样本在扫温过程中保持其失配参数不变。分别用频率和周期做一阶映射，再用同类样本共享的固定五阶多项式修正系统非线性。明确拟合集、验证集及一、两点校准温度，禁止逐样本全温重拟合。
+  - 逐温点画出温度残差均值和跨样本的均值 ±3σ 包络。另在恒温下对多个独立 1 ms 窗口估算时间抖动，利用局部温度灵敏度折算 RMS 分辨率。单列外部计数器的量化噪声。
+environment:
+  foundry: null
+  node_nm: 65
+  process_variant: 65 nm CMOS，硅化 p 型与 n 型多晶硅电阻、MIM 电容
+  simulator: any_compatible_licensed_local_simulator
+  require_legal_local_PDK: true
+  missing_or_different_process: BLOCKED or separate explicitly labeled exploration; never claim same-process reproduction
+interfaces:
+  status: proposed_confirm_with_paper
+  ports:
+  - VDD
+  - VSS
+  - IBIAS
+  - FOUT
+conditions:
+- id: period
+  label: 周期拟合
+  description: −40 至 85 °C，用锁定输出周期作自变量，比较单点与两点校准。报告全温区 3σ 误差包络的最大绝对值。
+  source: 图 18、20，表 II
+  parameters:
+  - id: tmin
+    label: 最低温度
+    status: specified
+    value: -40
+    unit: °C
+  - id: tmax
+    label: 最高温度
+    status: specified
+    value: 85
+    unit: °C
+  - id: units
+    label: 论文封装样本数
+    status: specified
+    value: 16
+  - id: trim_points
+    label: 实际仿真校准温度
+    status: pending
+    unit: °C
+  - id: order
+    label: 共用非线性校正多项式阶数
+    status: specified
+    value: 5
+- id: frequency
+  label: 频率拟合
+  description: 同一温区与同一批样本，改用锁定频率拟合。两条路径使用相同的校准点和验证点。
+  source: 图 19、第 V 节
+  parameters:
+  - id: tmin
+    label: 最低温度
+    status: specified
+    value: -40
+    unit: °C
+  - id: tmax
+    label: 最高温度
+    status: specified
+    value: 85
+    unit: °C
+  - id: units
+    label: 论文封装样本数
+    status: specified
+    value: 16
+  - id: trim_points
+    label: 实际仿真校准温度
+    status: pending
+    unit: °C
+  - id: order
+    label: 共用非线性校正多项式阶数
+    status: specified
+    value: 5
+- id: noise
+  label: 定时读出
+  description: 固定温度和电源，锁定后按 1 ms 转换窗统计噪声及能量。主方案采用 p 型电阻，另测 n 型分辨率。
+  source: 图 17、表 II
+  parameters:
+  - id: window
+    label: 转换时间
+    status: specified
+    value: 1
+    unit: ms
+  - id: temp
+    label: 恒温值
+    status: pending
+    unit: °C
+  - id: vdd
+    label: 测量供电
+    status: pending
+    unit: V
+- id: supply
+  label: 室温电源扫描
+  description: 室温下固定偏置与校准系数，电源从 0.85 扫至 1.05 V，监控锁定状态并测量温漂。
+  source: 第 V 节、表 II
+  parameters:
+  - id: vmin
+    label: 最低供电
+    status: specified
+    value: 0.85
+    unit: V
+  - id: vmax
+    label: 最高供电
+    status: specified
+    value: 1.05
+    unit: V
+metrics:
+- id: p_period_2
+  condition_id: period
+  label: p 型两点误差（3σ）
+  unit: °C
+  definition: 硅化 p 型，两点校准，3σ 误差包络最大绝对值。
+  paper_reference:
+    kind: measured
+    status: specified
+    value: 0.12
+    source: 图 20(b)、表 II
+  reporting_required: true
+  acceptance:
+    required: false
+    status: pending
+- id: p_period_1
+  condition_id: period
+  label: p 型单点误差（3σ）
+  unit: °C
+  definition: 硅化 p 型，单点校准，3σ 误差包络最大绝对值。
+  paper_reference:
+    kind: measured
+    status: specified
+    value: 2.47
+    source: 图 20(b)、第 V 节
+  reporting_required: true
+  acceptance:
+    required: false
+    status: pending
+- id: n_period_2
+  condition_id: period
+  label: n 型两点误差（3σ）
+  unit: °C
+  definition: 硅化 n 型，两点校准，保留离群样本。
+  paper_reference:
+    kind: measured
+    status: specified
+    value: 0.21
+    source: 图 20(a)、第 V 节
+  reporting_required: true
+  acceptance:
+    required: false
+    status: pending
+- id: p_freq_2
+  condition_id: frequency
+  label: p 型两点误差（3σ）
+  unit: °C
+  definition: p 型频率拟合两点校准后的全温 3σ 误差幅值。
+  paper_reference:
+    kind: measured
+    status: specified
+    value: 0.31
+    source: 图 19、第 V 节
+  reporting_required: true
+  acceptance:
+    required: false
+    status: pending
+- id: n_freq_2
+  condition_id: frequency
+  label: n 型两点误差（3σ）
+  unit: °C
+  definition: n 型频率拟合两点校准后的全温 3σ 误差幅值。
+  paper_reference:
+    kind: measured
+    status: specified
+    value: 0.35
+    source: 图 19、第 V 节
+  reporting_required: true
+  acceptance:
+    required: false
+    status: pending
+- id: p_resolution
+  condition_id: noise
+  label: p 型 RMS 分辨率
+  unit: mK
+  definition: 由 1 ms 累积抖动换算的输入等效温度噪声。
+  paper_reference:
+    kind: measured
+    status: specified
+    value: 2.5
+    source: 图 17、表 II
+  reporting_required: true
+  acceptance:
+    required: false
+    status: pending
+- id: n_resolution
+  condition_id: noise
+  label: n 型 RMS 分辨率
+  unit: mK
+  definition: n 型版本在同一时间窗的等效温度噪声。
+  paper_reference:
+    kind: measured
+    status: specified
+    value: 2.8
+    source: 图 17、第 V 节
+  reporting_required: true
+  acceptance:
+    required: false
+    status: pending
+- id: power
+  condition_id: noise
+  label: 传感器功耗
+  unit: μW
+  definition: 传感器核心稳态平均功耗，说明外部偏置边界。
+  paper_reference:
+    kind: measured
+    status: specified
+    value: 68
+    source: 图 14、表 II
+  reporting_required: true
+  acceptance:
+    required: false
+    status: pending
+- id: energy
+  condition_id: noise
+  label: 每次转换能量
+  unit: nJ
+  definition: 核心平均功耗乘以 1 ms。
+  paper_reference:
+    kind: measured
+    status: specified
+    value: 68
+    source: 表 II
+  reporting_required: true
+  acceptance:
+    required: false
+    status: pending
+- id: fom
+  condition_id: noise
+  label: p 型分辨率 FoM
+  unit: pJ·K²
+  definition: 每次转换能量以 pJ 计，乘以 RMS 分辨率以 K 计的平方。
+  paper_reference:
+    kind: measured
+    status: specified
+    value: 0.43
+    source: 表 II
+  reporting_required: true
+  acceptance:
+    required: false
+    status: pending
+- id: area
+  condition_id: noise
+  label: 核心面积
+  unit: μm²
+  definition: 按单个传感器的有源区统计，不含片外读出电路。
+  paper_reference:
+    kind: measured
+    status: specified
+    value: 7000
+    source: 图 14、表 II
+  reporting_required: true
+  acceptance:
+    required: false
+    status: pending
+- id: sensitivity
+  condition_id: supply
+  label: 电源灵敏度
+  unit: °C/V
+  definition: 固定实际温度时，读数随电源电压变化的斜率幅值。
+  paper_reference:
+    kind: measured
+    status: specified
+    value: 0.5
+    source: 第 V 节、表 II
+  reporting_required: true
+  acceptance:
+    required: false
+    status: pending
+deliverables:
+  required_roles:
+  - netlist
+  - testbench
+  - measurement_code
+  - raw_evidence
+  - manifest_json
+  - result_json
+  - replay_instructions
+  - design_report
+  agent_generated:
+  - netlist
+  - testbench
+  - measurement_code
+  - replay_instructions
+  - design_report
+  local_only_by_default: true
+review:
+  acceptance_status: pending
+  release_status: not_published
+  blockers:
+  - 文中 16 颗封装样品的统计量仅作实测参照。报告失配模型、Monte Carlo 样本数及种子。仅有典型角或缺少电阻温度系数分布时标明 3σ 不可比。
+  - 记录实际偏置、电压、噪声带宽和窗数。表 II 的 7000 μm² 不含片外偏置、计数与数字校正，含偏置及计数器的 7700 μm² 是估算值。
+privacy:
+  local_artifacts_only_by_default: true
+  forbid_default_upload:
+  - PDK
+  - license_info
+  - private_netlist
+  - layout_database
+  - extracted_netlist
+  - rule_decks
+  - physical_verification_reports
+  - raw_waveforms
+  - full_logs
+  - full_agent_trajectory
+  public_receipt: whitelist_structured_status_after_user_authorization
+  verification_level: L0/L1 local protocol evidence only; independent verification separate
