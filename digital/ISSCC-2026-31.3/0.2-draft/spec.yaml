@@ -1,0 +1,701 @@
+schema_version: '0.3'
+challenge_id: ISSCC-2026-31.3
+task_version: 0.2-draft
+display_id: ISSCC-31.3
+title: A 51.6μJ/Token Subspace-Rotation-Based Dual-Quantized Large-Language-Model Accelerator with Fused Scale-Activation INT Datapath and Rearranged Bit-Slice LUT Computation
+field: digital
+task_type: circuit_reproduction
+levels:
+- L1
+- L2
+- L3
+status: draft
+trial_readiness: scope_review_required
+track: planar_mature
+difficulty: advanced
+source:
+  doi: 10.1109/ISSCC49663.2026.11409212
+  year: 2026
+  venue: ISSCC
+  original_number: '31.3'
+  authors:
+  - Bo Liu
+  - Zihan Zou
+  - Xinming Yan
+  - Xilong Kang
+  - Xinyang Chen
+  - Bo Hu
+  - Jiaming Lin
+  - Haoran Du
+  - Jun Yang
+  - Xin Si
+  - Hao Cai
+  doi_url: https://doi.org/10.1109/ISSCC49663.2026.11409212
+  full_text_url: null
+  full_text_status: verified_user_supplied
+  expected_pdf_pages: 3
+  verified_pdf_sha256: 0cd3abbf0f17e5d70f72b9a7c29339231ce2f321e56f6c91959d1b68a8f33711
+  local_material_path: references/paper.pdf
+  bundled: false
+  redistribution: publisher_license_restricted; do_not_host_or_redistribute
+scope:
+  target_dut: 复现 28 nm 旋转式双量化 LLM 加速器。以 4 个 SR-RBLUT 核、64 KB 全局缓冲、NoC 和顶层控制器为边界，验证子空间 Hadamard 旋转、全整数缩放与激活、重排位片查表三项特性对 LLaMA 逐 token 生成能耗与延迟的贡献。
+  layout_focus: 按 0.95 mm × 1.44 mm 芯片的四核并列加全局缓冲布局，核对 2×32 KB 全局与 4×8 KB 局部 SRAM 宏摆放、PE 线间脉动传递的 LUT 链、SHQ 蝶形网络的布线拥塞，以及 NoC 与外部接口时序。复查 0.69 V/188 MHz 与 1.0 V/450 MHz 两个角。
+  comparison_metric_ids:
+  - hi_w2_tops
+  - hi_w2_area_eff
+  - hi_w2_eff
+  - hi_w4_eff
+  - lo_w2_eff
+  - lo_w4_eff
+  - l7b_latency
+  - l7b_energy
+  excluded:
+  - silicon_measurement
+  - tapeout
+  - pll_and_io_pads
+  - external_dram_device
+  requirements:
+  - 按 Fig. 31.3.2 实现 4 个 SR-RBLUT 核。每核含 1 个 SHQ 单元、2 条 RBLUT PE 线、2 个 FSA 阵列和 8 KB 局部缓冲。每条 PE 线有 1 个 LUT 生成器和 16 个 PE，每个 PE 含本地 LUT 和 32 个查表累加单元 LAC。另含 2×32 KB 全局缓冲、NoC 与顶层控制器，片上 SRAM 共 96 KB。
+  - 按 Fig. 31.3.3 实现 SHQ。以 128 元向量为 tile，分成 8 个 16 元子块：先用 log2 分组加法树做子块线性组合，再用并行 16 点 FWHT 树完成旋转。随后接无除法量化器，用 log2 MinMax 选择器、1/x 高 8 位锚点 LUT 和梯度 LUT 代替除法。须说明 LLaMA2-7B FFN 的 11008 通道如何切分为 tile。
+  - 按 Fig. 31.3.4 实现 FSA，在整数域完成分组缩放和嵌入式激活。缩放模式下按通道预对齐 scale 指数，统计指数差 ≤2 的通道比例并给出越界处理。RoPE 模式用步进角 LUT 和角度累加更新 sin/cos。Swish 模式用按幅度分段的多项式，以 Horner 形式复用同一 MAC 通路。
+  - 按 Fig. 31.3.5 实现 RBLUT。沿输入通道重排权重位片，使每个四元组的 Hamming 权重属于 {0,1,3,4}，h2 四元组成对交换单个 1。LUT 只存 4 个 one-hot 和与全 1 和，h3 由 h4−h1 得到。支持 A8/A4 激活和 W2/W3/W4 权重，PE 之间按脉动方式传递 LUT。
+  - 在 WikiText-2 上以 A4W4KV4 加旋转和 RBLUT 的配置运行 LLaMA2-13B、LLaMA2-7B、LLaMA3.2-3B，各生成 1024 个 token。固定旋转矩阵来源、量化分组、校准集和检查点哈希。外部存储能耗模型须写明 DRAM 类型、接口和每比特能量，论文未给出这些参数。
+environment:
+  foundry: null
+  node_nm: 28
+  process_variant: 28 nm CMOS；论文未写代工厂与器件选项
+  simulator: any_compatible_licensed_local_rtl_and_gate_simulator
+  require_legal_local_PDK: true
+  missing_or_different_process: BLOCKED for same-process PPA. Report ported or reduced designs separately.
+interfaces:
+  status: proposed_confirm_with_paper
+  ports:
+  - clk
+  - rst_n
+  - cmd_valid
+  - cmd_ready
+  - cmd_data
+  - mem_req_valid
+  - mem_req_ready
+  - mem_req_addr
+  - mem_req_we
+  - mem_wdata
+  - mem_rvalid
+  - mem_rdata
+  - done
+digital_verification:
+  reference_model: 在 RTL 之外写一套逐位整数模型，覆盖子空间 FWHT、无除法量化、FSA 缩放与 RoPE/Swish 近似、RBLUT 查表累加。另保留 FP16 模型和使用精确除法的量化模型，分开统计近似带来的困惑度损失。逐层、逐 token 与 RTL 比对激活、KV 缓存和输出 logits。
+  counting_rule: 1 MAC 计 2 次运算。峰值 TOPS 与 TOPS/mm² 按 1.0 V、450 MHz 计；TOPS/W 不含外部存储。每 token 能量含外部存储，取最优能效点；延迟取峰值性能点，均为生成 1024 token 的结果。W2A4KV4 对应最高值，W4A8KV8 对应最低值。
+  test_cases:
+  - id: fwht
+    stimulus: 128 元向量分别输入单位脉冲、全相等值、正负交替极值和固定种子 313 的随机 INT8 数据；另取 11008 维向量验证 tile 切分与拼接边界。
+    expected: 子空间 FWHT 结果与直接 H128 矩阵乘逐元素完全一致，切分前后顺序可逆。记录每个 tile 的流水延迟。
+  - id: quantizer
+    stimulus: 组内输入包括 Xmax=Xmin、跨零小幅值、满幅正负值，以及随机生成的 10⁴ 组数据。
+    expected: 无除法量化器与逐位模型一致；相对精确除法统计 scale 和量化码的最大误差，退化组不出现非法值。
+  - id: fsa
+    stimulus: RoPE 连续推进 1024 个位置；Swish 在 [−8, 8] 等距扫描；分组缩放加入指数差大于 2 的通道。
+    expected: RoPE 累计角误差、Swish 绝对误差和缩放结果在声明的容差内，越界通道按设计规则处理且与模型一致。
+  - id: rblut
+    stimulus: W2/W3/W4 权重与 A8/A4 激活的随机组合，覆盖全 0、全 1 和 h2 四元组成对交换的各种情形，跨 PE 链传递 LUT。
+    expected: 查表累加结果与直接整数点积逐位相同；统计 LUT 条目数和 LAC 利用率。
+  - id: decode
+    stimulus: 用缩小的 LLaMA 结构（2 层、隐藏维 256）以 A4W4KV4 自回归生成 64 个 token，固定提示和种子。
+    expected: 每个 token 的 logits、argmax、KV 缓存写回和 RoPE 位置与参考模型一致，无丢拍或错位。
+conditions:
+- id: hi_w2
+  label: 峰值点 W2
+  description: 1.0 V、450 MHz，W2A4KV4 量化，片外存储不计入能效。
+  source: Fig. 31.3.7
+  parameters:
+  - id: vdd
+    label: 核心电压
+    status: specified
+    value: 1.0
+    unit: V
+  - id: clock
+    label: 时钟
+    status: specified
+    value: 450
+    unit: MHz
+  - id: precision
+    label: 量化配置
+    status: specified
+    value: W2A4KV4
+- id: hi_w4
+  label: 峰值点 W4
+  description: 1.0 V、450 MHz，W4A8KV8 量化，片外存储不计入能效。
+  source: Fig. 31.3.7
+  parameters:
+  - id: vdd
+    label: 核心电压
+    status: specified
+    value: 1.0
+    unit: V
+  - id: clock
+    label: 时钟
+    status: specified
+    value: 450
+    unit: MHz
+  - id: precision
+    label: 量化配置
+    status: specified
+    value: W4A8KV8
+- id: lo_w2
+  label: 最高能效点 W2
+  description: 0.69 V、188 MHz，W2A4KV4 量化，片外存储不计入能效。
+  source: Fig. 31.3.7
+  parameters:
+  - id: vdd
+    label: 核心电压
+    status: specified
+    value: 0.69
+    unit: V
+  - id: clock
+    label: 时钟
+    status: specified
+    value: 188
+    unit: MHz
+  - id: precision
+    label: 量化配置
+    status: specified
+    value: W2A4KV4
+- id: lo_w4
+  label: 最高能效点 W4
+  description: 0.69 V、188 MHz，W4A8KV8 量化，片外存储不计入能效。
+  source: Fig. 31.3.7
+  parameters:
+  - id: vdd
+    label: 核心电压
+    status: specified
+    value: 0.69
+    unit: V
+  - id: clock
+    label: 时钟
+    status: specified
+    value: 188
+    unit: MHz
+  - id: precision
+    label: 量化配置
+    status: specified
+    value: W4A8KV8
+- id: l13b
+  label: LLaMA2-13B 生成
+  description: WikiText-2，A4W4KV4 加旋转与 RBLUT，生成 1024 个 token。延迟在峰值性能点测，能量在最优能效点测并含外部存储。
+  source: Fig. 31.3.6
+  parameters:
+  - id: model
+    label: 模型
+    status: specified
+    value: LLaMA2-13B
+  - id: precision
+    label: 量化配置
+    status: specified
+    value: A4W4KV4
+  - id: tokens
+    label: 生成 token 数
+    status: specified
+    value: 1024
+- id: l7b
+  label: LLaMA2-7B 生成
+  description: WikiText-2，A4W4KV4 加旋转与 RBLUT，生成 1024 个 token。延迟在峰值性能点测，能量在最优能效点测并含外部存储。
+  source: Fig. 31.3.6
+  parameters:
+  - id: model
+    label: 模型
+    status: specified
+    value: LLaMA2-7B
+  - id: precision
+    label: 量化配置
+    status: specified
+    value: A4W4KV4
+  - id: tokens
+    label: 生成 token 数
+    status: specified
+    value: 1024
+- id: l3b
+  label: LLaMA3.2-3B 生成
+  description: WikiText-2，A4W4KV4 加旋转与 RBLUT，生成 1024 个 token。延迟在峰值性能点测，能量在最优能效点测并含外部存储。
+  source: Fig. 31.3.6
+  parameters:
+  - id: model
+    label: 模型
+    status: specified
+    value: LLaMA3.2-3B
+  - id: precision
+    label: 量化配置
+    status: specified
+    value: A4W4KV4
+  - id: tokens
+    label: 生成 token 数
+    status: specified
+    value: 1024
+- id: staged
+  label: 逐项特性叠加
+  description: LLaMA2-13B、1.0 V，从 A16W4 基线起依次加入全 4 bit 旋转、SHQ、FSA、RBLUT，比较片上能效。
+  source: Fig. 31.3.6（右上柱状图）及正文
+  parameters:
+  - id: model
+    label: 模型
+    status: specified
+    value: LLaMA2-13B
+  - id: vdd
+    label: 核心电压
+    status: specified
+    value: 1.0
+    unit: V
+  - id: precision
+    label: 最终量化配置
+    status: specified
+    value: A4W4KV4
+- id: units
+  label: 单元级对比
+  description: 在同一工艺下比较 SHQ 与 MAC 实现旋转、FSA 与朴素浮点缩放和激活、RBLUT 与位并行和位串行 PE 阵列，三者均按相同吞吐归一。
+  source: Figs. 31.3.3–31.3.5 及正文
+  parameters:
+  - id: weight_bits
+    label: RBLUT 对比权重位宽
+    status: specified
+    value: 2
+    unit: bit
+  - id: clock
+    label: 对比时钟
+    status: pending
+    unit: MHz
+metrics:
+- id: hi_w2_tops
+  condition_id: hi_w2
+  label: 峰值性能
+  unit: TOPS
+  definition: 满载等效运算速率，1 MAC 计 2 次运算。
+  paper_reference:
+    kind: measured
+    status: specified
+    value: 15.79
+    source: Fig. 31.3.7
+  reporting_required: true
+  acceptance:
+    required: false
+    status: pending
+- id: hi_w2_area_eff
+  condition_id: hi_w2
+  label: 面积效率
+  unit: TOPS/mm²
+  definition: 峰值性能除以 1.37 mm² 芯片面积；若用核心面积须另列。
+  paper_reference:
+    kind: measured
+    status: specified
+    value: 11.51
+    source: Fig. 31.3.7
+  reporting_required: true
+  acceptance:
+    required: false
+    status: pending
+- id: hi_w2_eff
+  condition_id: hi_w2
+  label: 能效
+  unit: TOPS/W
+  definition: 峰值性能除以芯片功耗，不含外部存储。
+  paper_reference:
+    kind: measured
+    status: specified
+    value: 236.2
+    source: Fig. 31.3.7
+  reporting_required: true
+  acceptance:
+    required: false
+    status: pending
+- id: hi_w4_tops
+  condition_id: hi_w4
+  label: 峰值性能
+  unit: TOPS
+  definition: 满载等效运算速率，1 MAC 计 2 次运算。
+  paper_reference:
+    kind: measured
+    status: specified
+    value: 3.87
+    source: Fig. 31.3.7
+  reporting_required: true
+  acceptance:
+    required: false
+    status: pending
+- id: hi_w4_area_eff
+  condition_id: hi_w4
+  label: 面积效率
+  unit: TOPS/mm²
+  definition: 峰值性能除以 1.37 mm² 芯片面积。
+  paper_reference:
+    kind: measured
+    status: specified
+    value: 2.82
+    source: Fig. 31.3.7
+  reporting_required: true
+  acceptance:
+    required: false
+    status: pending
+- id: hi_w4_eff
+  condition_id: hi_w4
+  label: 能效
+  unit: TOPS/W
+  definition: 峰值性能除以芯片功耗，不含外部存储。
+  paper_reference:
+    kind: measured
+    status: specified
+    value: 57.72
+    source: Fig. 31.3.7
+  reporting_required: true
+  acceptance:
+    required: false
+    status: pending
+- id: lo_w2_eff
+  condition_id: lo_w2
+  label: 最高能效
+  unit: TOPS/W
+  definition: 最高能效点的满载运算速率除以芯片功耗，不含外部存储。
+  paper_reference:
+    kind: measured
+    status: specified
+    value: 318.21
+    source: Fig. 31.3.7
+  reporting_required: true
+  acceptance:
+    required: false
+    status: pending
+- id: lo_w4_eff
+  condition_id: lo_w4
+  label: 最高能效
+  unit: TOPS/W
+  definition: 最高能效点的满载运算速率除以芯片功耗，不含外部存储。
+  paper_reference:
+    kind: measured
+    status: specified
+    value: 82.08
+    source: Fig. 31.3.7
+  reporting_required: true
+  acceptance:
+    required: false
+    status: pending
+- id: l13b_ppl
+  condition_id: l13b
+  label: 困惑度
+  unit: PPL
+  definition: WikiText-2 困惑度；论文相对 A16W16KV16 FP16 基线损失 +0.45。
+  paper_reference:
+    kind: measured
+    status: specified
+    value: 5.33
+    source: Fig. 31.3.6
+  reporting_required: true
+  acceptance:
+    required: false
+    status: pending
+- id: l13b_latency
+  condition_id: l13b
+  label: 生成延迟
+  unit: ms
+  definition: 峰值性能点下生成 1024 token 的延迟，按论文注释在 1024 token 上平均；单 token 或总时长的口径待核实。
+  paper_reference:
+    kind: measured
+    status: specified
+    value: 2628
+    source: Fig. 31.3.6
+  reporting_required: true
+  acceptance:
+    required: false
+    status: pending
+- id: l13b_energy
+  condition_id: l13b
+  label: 每 token 能量
+  unit: µJ/token
+  definition: 最优能效点下每生成一个 token 的系统能量，含外部存储访问。
+  paper_reference:
+    kind: measured
+    status: specified
+    value: 267.1
+    source: Fig. 31.3.6
+  reporting_required: true
+  acceptance:
+    required: false
+    status: pending
+- id: l7b_ppl
+  condition_id: l7b
+  label: 困惑度
+  unit: PPL
+  definition: WikiText-2 困惑度；论文相对 FP16 基线损失 +0.56。
+  paper_reference:
+    kind: measured
+    status: specified
+    value: 6.03
+    source: Fig. 31.3.6
+  reporting_required: true
+  acceptance:
+    required: false
+    status: pending
+- id: l7b_latency
+  condition_id: l7b
+  label: 生成延迟
+  unit: ms
+  definition: 峰值性能点下生成 1024 token 的延迟，口径同 l13b_latency。
+  paper_reference:
+    kind: measured
+    status: specified
+    value: 1432
+    source: Fig. 31.3.6
+  reporting_required: true
+  acceptance:
+    required: false
+    status: pending
+- id: l7b_energy
+  condition_id: l7b
+  label: 每 token 能量
+  unit: µJ/token
+  definition: 最优能效点下每生成一个 token 的系统能量，含外部存储访问。
+  paper_reference:
+    kind: measured
+    status: specified
+    value: 130.9
+    source: Fig. 31.3.6
+  reporting_required: true
+  acceptance:
+    required: false
+    status: pending
+- id: l3b_ppl
+  condition_id: l3b
+  label: 困惑度
+  unit: PPL
+  definition: WikiText-2 困惑度；论文相对 FP16 基线损失 +1.58。
+  paper_reference:
+    kind: measured
+    status: specified
+    value: 9.39
+    source: Fig. 31.3.6
+  reporting_required: true
+  acceptance:
+    required: false
+    status: pending
+- id: l3b_latency
+  condition_id: l3b
+  label: 生成延迟
+  unit: ms
+  definition: 峰值性能点下生成 1024 token 的延迟，口径同 l13b_latency。
+  paper_reference:
+    kind: measured
+    status: specified
+    value: 621
+    source: Fig. 31.3.6
+  reporting_required: true
+  acceptance:
+    required: false
+    status: pending
+- id: l3b_energy
+  condition_id: l3b
+  label: 每 token 能量
+  unit: µJ/token
+  definition: 最优能效点下每生成一个 token 的系统能量，含外部存储访问。
+  paper_reference:
+    kind: measured
+    status: specified
+    value: 51.6
+    source: Fig. 31.3.6
+  reporting_required: true
+  acceptance:
+    required: false
+    status: pending
+- id: stage_base
+  condition_id: staged
+  label: A16W4 基线能效
+  unit: TOPS/W
+  definition: 未旋转、激活 16 位、权重 4 位的基线片上能效。
+  paper_reference:
+    kind: measured
+    status: specified
+    value: 16.4
+    source: Fig. 31.3.6
+  reporting_required: true
+  acceptance:
+    required: false
+    status: pending
+- id: stage_full4b
+  condition_id: staged
+  label: 全 4 bit 旋转能效
+  unit: TOPS/W
+  definition: 全 4 bit 且旋转在 PE 阵列中用 GEMM 完成时的片上能效。
+  paper_reference:
+    kind: measured
+    status: specified
+    value: 37.4
+    source: Fig. 31.3.6
+  reporting_required: true
+  acceptance:
+    required: false
+    status: pending
+- id: stage_shq
+  condition_id: staged
+  label: 加入 SHQ 后能效
+  unit: TOPS/W
+  definition: 旋转移到 SHQ 单元后的片上能效。
+  paper_reference:
+    kind: measured
+    status: specified
+    value: 52.7
+    source: Fig. 31.3.6
+  reporting_required: true
+  acceptance:
+    required: false
+    status: pending
+- id: stage_fsa
+  condition_id: staged
+  label: 加入 FSA 后能效
+  unit: TOPS/W
+  definition: 缩放与激活改由 FSA 在整数域完成后的片上能效。
+  paper_reference:
+    kind: measured
+    status: specified
+    value: 71.6
+    source: Fig. 31.3.6
+  reporting_required: true
+  acceptance:
+    required: false
+    status: pending
+- id: stage_rblut
+  condition_id: staged
+  label: 加入 RBLUT 后能效
+  unit: TOPS/W
+  definition: 三项特性全部启用的片上能效。
+  paper_reference:
+    kind: measured
+    status: specified
+    value: 118.6
+    source: Fig. 31.3.6 及正文
+  reporting_required: true
+  acceptance:
+    required: false
+    status: pending
+- id: shq_area_cut
+  condition_id: units
+  label: SHQ 面积降幅
+  unit: '%'
+  definition: 相对用 MAC 实现同一旋转的面积减少比例。
+  paper_reference:
+    kind: measured
+    status: specified
+    value: 59.7
+    source: Fig. 31.3.3 及正文
+  reporting_required: true
+  acceptance:
+    required: false
+    status: pending
+- id: shq_power_cut
+  condition_id: units
+  label: SHQ 功耗降幅
+  unit: '%'
+  definition: 相对用 MAC 实现同一旋转的功耗减少比例。
+  paper_reference:
+    kind: measured
+    status: specified
+    value: 62.3
+    source: Fig. 31.3.3 及正文
+  reporting_required: true
+  acceptance:
+    required: false
+    status: pending
+- id: fsa_scale_cut
+  condition_id: units
+  label: FSA 缩放能耗降幅
+  unit: '%'
+  definition: 分组缩放相对朴素浮点实现的能耗减少比例。
+  paper_reference:
+    kind: measured
+    status: specified
+    value: 59.9
+    source: Fig. 31.3.4 及正文
+  reporting_required: true
+  acceptance:
+    required: false
+    status: pending
+- id: fsa_act_cut
+  condition_id: units
+  label: FSA 激活能耗降幅
+  unit: '%'
+  definition: RoPE/Swish 相对朴素浮点实现的能耗减少比例。
+  paper_reference:
+    kind: measured
+    status: specified
+    value: 61.5
+    source: Fig. 31.3.4 及正文
+  reporting_required: true
+  acceptance:
+    required: false
+    status: pending
+- id: rblut_vs_bp
+  condition_id: units
+  label: RBLUT 对位并行能效比
+  unit: ×
+  definition: W2 下 RBLUT PE 阵列与位并行 PE 阵列在相同吞吐下的能效比。
+  paper_reference:
+    kind: measured
+    status: specified
+    value: 2.28
+    source: Fig. 31.3.5 及正文
+  reporting_required: true
+  acceptance:
+    required: false
+    status: pending
+- id: rblut_vs_bs
+  condition_id: units
+  label: RBLUT 对位串行能效比
+  unit: ×
+  definition: W2 下 RBLUT PE 阵列与位串行 PE 阵列在相同吞吐下的能效比。
+  paper_reference:
+    kind: measured
+    status: specified
+    value: 1.75
+    source: Fig. 31.3.5 及正文
+  reporting_required: true
+  acceptance:
+    required: false
+    status: pending
+deliverables:
+  required_roles:
+  - netlist
+  - testbench
+  - measurement_code
+  - raw_evidence
+  - manifest_json
+  - result_json
+  - replay_instructions
+  - design_report
+  agent_generated:
+  - rtl
+  - netlist
+  - testbench
+  - reference_model
+  - measurement_code
+  - replay_instructions
+  - design_report
+  local_only_by_default: true
+review:
+  acceptance_status: pending
+  release_status: not_published
+  blockers:
+  - 论文为 3 页 Digest，未给出旋转矩阵来源、量化分组大小、校准集与检查点，困惑度对照前须固定并公开这些设置的出处。
+  - 1024 token 的生成口径待核实：延迟 2628–621 ms 的注释写作“在 1024 token 上平均”，但数值量级更接近 1024 token 总时长；同时要确认是逐 token 自回归还是批量处理。核实前延迟与每 token 能量只作参考。
+  - 每 token 能量含外部存储，但论文未给 DRAM 类型、带宽与每比特能量。复现须声明外存模型，并单列片上与片外能量。
+  - 0.95 mm × 1.44 mm 芯片含 PLL 与焊盘，复现 DUT 不含二者时面积和面积效率须按核心面积另列。
+privacy:
+  local_artifacts_only_by_default: true
+  forbid_default_upload:
+  - PDK
+  - license_info
+  - private_rtl
+  - private_netlist
+  - layout_database
+  - extracted_netlist
+  - rule_decks
+  - physical_verification_reports
+  - raw_waveforms
+  - full_logs
+  - full_agent_trajectory
+  - restricted_datasets
+  public_receipt: whitelist_structured_status_after_user_authorization
