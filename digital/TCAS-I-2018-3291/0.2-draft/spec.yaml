@@ -1,0 +1,281 @@
+schema_version: '0.3'
+challenge_id: TCAS-I-2018-3291
+task_version: 0.2-draft
+display_id: TCAS-I-3291
+title: An Area Efficient 1024-Point Low Power Radix-2² FFT Processor With Feed-Forward Multiple Delay Commutators
+field: digital
+task_type: circuit_reproduction
+levels:
+- L1
+- L2
+- L3
+status: draft
+trial_readiness: ready_for_local_trial_after_source_and_environment_check
+difficulty: advanced
+source:
+  doi: 10.1109/TCSI.2018.2831007
+  year: 2018
+  venue: TCAS-I
+  original_number: '3291'
+  authors:
+  - Ngoc Le Ba
+  - Tony Tae-Hyoung Kim
+  doi_url: https://doi.org/10.1109/TCSI.2018.2831007
+  full_text_url: null
+  full_text_status: verified_user_supplied
+  expected_pdf_pages: 9
+  verified_pdf_sha256: 0dba1f6565c73aa33977c362600cc0679b54dd63e65c7a8e7c71a67f7d2513fd
+  local_material_path: references/paper.pdf
+  bundled: false
+  redistribution: not_verified; do_not_host_or_redistribute
+scope:
+  target_dut: 实现 1024 点复数 Radix-2² 前馈 MDC FFT。以连续两路输入为起点，验证重排存储、旋转因子和非均匀字长如何共同决定吞吐和每帧能耗。
+  layout_focus: 沿数据流放置换向器、延迟存储和复乘器，复查跨级总线、ROM 读延迟、低压角时序及重排存储切换功耗。
+  comparison_metric_ids:
+  - low_rate
+  - low_power
+  - low_energy
+  - nom_rate
+  - nom_power
+  - nom_energy
+  - fmax
+  - peak_rate
+  excluded:
+  - silicon_measurement
+  - tapeout
+  requirements:
+  - 按论文 §III–IV 实现双路调度、延迟换向和交替的 BFI/BFII。给出每拍两个输入的原始下标、各级配对距离和输出频点映射。实测缓冲占用并标明是否含帧重排。
+  - 输入采用 16 位定点分量。列出实虚部的符号位、小数位和各级增长，按 §V 检查第 5–8 级的截断位置，保留末级精度。与统一字长版本比较资源和 SQNR。
+  - 连续输入至少 16 帧。分别报告启动延迟、稳态每帧间隔与排空时间，注明存储器读写端口和旋转因子 ROM 的延迟。
+environment:
+  foundry: null
+  node_nm: 65
+  process_variant: 65 nm CMOS
+  simulator: any_compatible_licensed_local_rtl_and_gate_simulator
+  require_legal_local_PDK: true
+  missing_or_different_process: BLOCKED for same-process PPA. Report ported or reduced designs separately.
+interfaces:
+  status: proposed_confirm_with_paper
+  ports:
+  - clk
+  - rst_n
+  - in_valid
+  - in_ready
+  - in0_re
+  - in0_im
+  - in1_re
+  - in1_im
+  - frame_start
+  - out_valid
+  - out0_re
+  - out0_im
+  - out1_re
+  - out1_im
+digital_verification:
+  reference_model: 建立浮点 1024 点正向 DFT 与逐级定点两个模型。消除已声明的缩放及输出排列后，逐点核对定点值，再以浮点模型计算 SQNR。
+  counting_rule: 按有效复样本计吞吐。稳态每帧能耗为平均功率乘以 1024 再除以样本吞吐率。另列包括启动和排空的整批能耗。
+  test_cases:
+  - id: impulse
+    stimulus: 连续两帧分别在 n=0、n=1 放幅度 1/4 的单位脉冲，其余为零。
+    expected: 第一帧各频点等幅同相，第二帧按频点线性移相，逐点与定点模型相同。
+  - id: tone
+    stimulus: 生成频点 17 和 257 的双复音，每个幅度 1/4，再做共轭输入。
+    expected: 主峰位置与镜像关系正确，报告杂散和量化误差，禁止只比较幅度。
+  - id: stream
+    stimulus: 固定种子 3291 生成 16 帧独立复数，插入全零帧与正负边界值。
+    expected: 无丢帧、串帧或重排错误，连续满载时相邻帧相隔 512 拍。
+conditions:
+- id: low
+  label: 低压工作点
+  description: 以低压库验证连续双路输入。
+  source: §V, Fig. 16
+  parameters:
+  - id: vdd
+    label: 电源
+    status: specified
+    value: 0.4
+    unit: V
+  - id: clk
+    label: 时钟
+    status: specified
+    value: 50
+    unit: MHz
+- id: nom
+  label: 高能效工作点
+  description: 与相同输入和字长的低压点配对。
+  source: §V, Fig. 16, Table III
+  parameters:
+  - id: vdd
+    label: 电源
+    status: specified
+    value: 0.6
+    unit: V
+  - id: clk
+    label: 时钟
+    status: specified
+    value: 400
+    unit: MHz
+- id: peak
+  label: 最高频点
+  description: 保证全部频点数值正确后再扫频。
+  source: §I, §V, Fig. 16
+  parameters:
+  - id: vdd
+    label: 电源
+    status: specified
+    value: 1.0
+    unit: V
+metrics:
+- id: low_rate
+  condition_id: low
+  label: 低压吞吐
+  unit: MSample/s
+  definition: 稳态每秒有效复数输出。
+  paper_reference:
+    kind: measured
+    status: specified
+    value: 100
+    source: §V, Fig. 16
+  reporting_required: true
+  acceptance:
+    required: false
+    status: pending
+- id: low_power
+  condition_id: low
+  label: 低压功耗
+  unit: mW
+  definition: 连续变换时 FFT 的平均功耗。
+  paper_reference:
+    kind: measured
+    status: specified
+    value: 5.8
+    source: §V, Fig. 16
+  reporting_required: true
+  acceptance:
+    required: false
+    status: pending
+- id: low_energy
+  condition_id: low
+  label: 低压每帧能耗
+  unit: nJ/FFT
+  definition: 每个 1024 点变换的能耗，保留论文舍入值。
+  paper_reference:
+    kind: measured
+    status: specified
+    value: 59.3
+    source: §V, Fig. 16
+  reporting_required: true
+  acceptance:
+    required: false
+    status: pending
+- id: nom_rate
+  condition_id: nom
+  label: 双路吞吐
+  unit: MSample/s
+  definition: 稳态每秒有效复数输出。
+  paper_reference:
+    kind: measured
+    status: specified
+    value: 800
+    source: §V, Fig. 16, Table III
+  reporting_required: true
+  acceptance:
+    required: false
+    status: pending
+- id: nom_power
+  condition_id: nom
+  label: 工作功耗
+  unit: mW
+  definition: 包含变换数据通路及调度存储的平均功耗。
+  paper_reference:
+    kind: measured
+    status: specified
+    value: 60.3
+    source: §V, Fig. 16, Table III
+  reporting_required: true
+  acceptance:
+    required: false
+    status: pending
+- id: nom_energy
+  condition_id: nom
+  label: 每帧能耗
+  unit: nJ/FFT
+  definition: 同一功耗窗口对应的每帧能量。
+  paper_reference:
+    kind: measured
+    status: specified
+    value: 77.2
+    source: §V, Fig. 16, Table III
+  reporting_required: true
+  acceptance:
+    required: false
+    status: pending
+- id: fmax
+  condition_id: peak
+  label: 最高时钟
+  unit: MHz
+  definition: 满足功能与时序的最高频率。
+  paper_reference:
+    kind: measured
+    status: specified
+    value: 600
+    source: §I, §V, Fig. 16
+  reporting_required: true
+  acceptance:
+    required: false
+    status: pending
+- id: peak_rate
+  condition_id: peak
+  label: 峰值吞吐
+  unit: MSample/s
+  definition: 对应双路稳态吞吐，不含空拍。
+  paper_reference:
+    kind: measured
+    status: specified
+    value: 1200
+    source: §I, §V, Fig. 16
+  reporting_required: true
+  acceptance:
+    required: false
+    status: pending
+deliverables:
+  required_roles:
+  - netlist
+  - testbench
+  - measurement_code
+  - raw_evidence
+  - manifest_json
+  - result_json
+  - replay_instructions
+  - design_report
+  agent_generated:
+  - rtl
+  - netlist
+  - testbench
+  - reference_model
+  - measurement_code
+  - replay_instructions
+  - design_report
+  local_only_by_default: true
+review:
+  acceptance_status: pending
+  release_status: not_published
+  blockers:
+  - 核对各级 Q 格式、溢出方式和输入调度。
+  - 确认目标电压的库表和存储器模型覆盖范围，低压点不得从标称角外推。
+privacy:
+  local_artifacts_only_by_default: true
+  forbid_default_upload:
+  - PDK
+  - license_info
+  - private_rtl
+  - private_netlist
+  - layout_database
+  - extracted_netlist
+  - rule_decks
+  - physical_verification_reports
+  - raw_waveforms
+  - full_logs
+  - full_agent_trajectory
+  - restricted_datasets
+  public_receipt: whitelist_structured_status_after_user_authorization

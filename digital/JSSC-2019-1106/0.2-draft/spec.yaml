@@ -1,0 +1,284 @@
+schema_version: '0.3'
+challenge_id: JSSC-2019-1106
+task_version: 0.2-draft
+display_id: JSSC-1106
+title: 'Navion: A 2-mW Fully Integrated Real-Time Visual-Inertial Odometry Accelerator for Autonomous Navigation of Nano Drones'
+field: digital
+task_type: circuit_reproduction
+levels:
+- L1
+- L2
+- L3
+status: draft
+trial_readiness: scope_review_required
+difficulty: advanced
+source:
+  doi: 10.1109/JSSC.2018.2886342
+  year: 2019
+  venue: JSSC
+  original_number: '1106'
+  authors:
+  - Amr Suleiman
+  - Zhengdong Zhang
+  - Luca Carlone
+  - Sertac Karaman
+  - Vivienne Sze
+  doi_url: https://doi.org/10.1109/JSSC.2018.2886342
+  full_text_url: null
+  full_text_status: verified_user_supplied
+  expected_pdf_pages: 14
+  verified_pdf_sha256: 5231cfcf024bd2254d16bfaf8ee3f57adfec9b3d2964ddf873cfc7b4607786fd
+  local_material_path: references/paper.pdf
+  bundled: false
+  redistribution: not_verified; do_not_host_or_redistribute
+scope:
+  target_dut: 实现可回放双目图像和惯性数据的片上 VIO 加速器，比较存储压缩、关键帧吞吐、轨迹误差与实时功耗。以离线 EuRoC 数据回放为验证边界。
+  layout_focus: 围绕图像缓存、轨迹 SRAM 和求解器做分区。核对双时钟握手、互连带宽、存储器读写仲裁和空闲门控对功耗的影响。
+  comparison_metric_ids:
+  - sram
+  - track
+  - kf
+  - error
+  - relative
+  - avg_p
+  - rt_p
+  excluded:
+  - silicon_measurement
+  - tapeout
+  - live_sensor_hardware
+  - platform_control
+  requirements:
+  - 按 §II–IV 串接视觉前端 VFE、惯性前端 IFE 和后端 BE。复现特征检测、金字塔 Lucas–Kanade 跟踪、双目匹配与 IMU 预积分。输入按原始时间戳合流。
+  - 后端维护关键帧滑窗，构造稀疏因子图，以 Gauss–Newton 和 Cholesky 求解并边缘化。记录每个模块的数值格式、状态更新顺序、舍入和异常处理。
+  - 分别给出帧缓存、特征轨迹、因子图、求解工作区的物理存储量与峰值占用。按 Table I 比较优化前后容量，列出片外流量并核对是否完整片上处理。
+  - 按 Table II 的统一最大设置回放 EuRoC 全部 11 条序列。再做 20 fps 实时回放。若尝试 Table IV 的逐序列调参，另列特征数、窗口和误差。
+environment:
+  foundry: null
+  node_nm: 65
+  process_variant: 65 nm CMOS
+  simulator: any_compatible_licensed_local_rtl_and_gate_simulator
+  require_legal_local_PDK: true
+  missing_or_different_process: BLOCKED for same-process PPA. Report ported or reduced designs separately.
+interfaces:
+  status: proposed_confirm_with_paper
+  ports:
+  - clk
+  - rst_n
+  - be_clk
+  - stereo_valid
+  - stereo_ready
+  - left_pixel
+  - right_pixel
+  - frame_ts
+  - imu_valid
+  - imu_ts
+  - accel
+  - gyro
+  - pose_valid
+  - pose
+  - keyframe_id
+digital_verification:
+  reference_model: 保留独立浮点 VIO 基线和量化模型。按帧时间戳核查特征、预积分增量和位姿。固定双目标定、外参、初值、轨迹对齐与误差聚合规则。
+  counting_rule: 跟踪帧数和后端完成的关键帧数分开计速。轨迹误差同时以厘米和相对路径长度的百分比报告。按各序列独立计算后取平均，实时功耗包含帧间等待。
+  test_cases:
+  - id: static
+    stimulus: 合成固定纹理的静止双目序列与匹配的静止 IMU，加入时间戳边界样本。
+    expected: 无重复消费、漏采或越界，静止误差在事先声明的量化容差内。
+  - id: window
+    stimulus: 回放超过窗口长度的关键帧，注入弱纹理帧和跟踪丢失。
+    expected: 逐帧核查边缘化、重初始化和队列水位。记录无输出及跟踪失败区间，不剔除困难帧。
+  - id: euroc
+    stimulus: 固定每条序列配置、输入版本与标定，分别以饱和及传感器速率重放。
+    expected: 逐序列输出有效帧数、关键帧数、轨迹误差、能耗和运行时长，再汇总 11 条序列。
+conditions:
+- id: max_config
+  label: 统一最大配置
+  description: 752×480 双目输入，最多每帧 200 个特征、20 个关键帧窗口，使用论文 Table II 其余上限。
+  source: Fig. 10, Tables I–III, Fig. 15
+  parameters:
+  - id: vdd
+    label: 供电
+    status: specified
+    value: 1.0
+    unit: V
+  - id: vfe
+    label: 视觉前端
+    status: specified
+    value: 62.5
+    unit: MHz
+  - id: be
+    label: 后端
+    status: specified
+    value: 83.3
+    unit: MHz
+  - id: sequences
+    label: 序列数
+    status: specified
+    value: 11
+  - id: features
+    label: 每帧特征上限
+    status: specified
+    value: 200
+  - id: window
+    label: 窗口上限
+    status: specified
+    value: 20
+    unit: KF
+- id: realtime
+  label: 实时传感器节拍
+  description: 保留帧间空闲，按 EuRoC 传感器节拍处理，不采用饱和回放功耗。
+  source: §V-D, §VI
+  parameters:
+  - id: vdd
+    label: 供电
+    status: specified
+    value: 1.0
+    unit: V
+  - id: camera
+    label: 双目帧率
+    status: specified
+    value: 20
+    unit: fps
+  - id: clock
+    label: 本地时钟策略
+    status: pending
+metrics:
+- id: sram
+  condition_id: max_config
+  label: 片上 SRAM
+  unit: kB
+  definition: 按 Table I 的存储分项汇总容量。
+  paper_reference:
+    kind: measured
+    status: specified
+    value: 854
+    source: Table I, Fig. 10
+  reporting_required: true
+  acceptance:
+    required: false
+    status: pending
+- id: track
+  condition_id: max_config
+  label: 平均跟踪吞吐
+  unit: fps
+  definition: 全序列平均跟踪帧率。
+  paper_reference:
+    kind: measured
+    status: specified
+    value: 71
+    source: Table III
+  reporting_required: true
+  acceptance:
+    required: false
+    status: pending
+- id: kf
+  condition_id: max_config
+  label: 平均关键帧吞吐
+  unit: KF/s
+  definition: 完整前后端的平均关键帧处理率。
+  paper_reference:
+    kind: measured
+    status: specified
+    value: 19
+    source: Table III
+  reporting_required: true
+  acceptance:
+    required: false
+    status: pending
+- id: error
+  condition_id: max_config
+  label: 平均轨迹误差
+  unit: cm
+  definition: 全程估计轨迹相对真值的误差，需列明实际聚合方法。
+  paper_reference:
+    kind: measured
+    status: specified
+    value: 23.25
+    source: §V-C, Table III
+  reporting_required: true
+  acceptance:
+    required: false
+    status: pending
+- id: relative
+  condition_id: max_config
+  label: 平均归一化误差
+  unit: '%'
+  definition: 按每条序列路径长度归一化的轨迹误差。
+  paper_reference:
+    kind: measured
+    status: specified
+    value: 0.28
+    source: §V-C, Table III
+  reporting_required: true
+  acceptance:
+    required: false
+    status: pending
+- id: avg_p
+  condition_id: max_config
+  label: 饱和回放平均功耗
+  unit: mW
+  definition: 最大配置下的平均芯片功耗。
+  paper_reference:
+    kind: measured
+    status: specified
+    value: 24
+    source: Table III
+  reporting_required: true
+  acceptance:
+    required: false
+    status: pending
+- id: rt_p
+  condition_id: realtime
+  label: 实时平均功耗
+  unit: mW
+  definition: 全回放时间积分能量除以总时间，附丢帧率。
+  paper_reference:
+    kind: measured
+    status: specified
+    value: 2
+    source: §V-D, §VI
+  reporting_required: true
+  acceptance:
+    required: false
+    status: pending
+deliverables:
+  required_roles:
+  - netlist
+  - testbench
+  - measurement_code
+  - raw_evidence
+  - manifest_json
+  - result_json
+  - replay_instructions
+  - design_report
+  agent_generated:
+  - rtl
+  - netlist
+  - testbench
+  - reference_model
+  - measurement_code
+  - replay_instructions
+  - design_report
+  local_only_by_default: true
+review:
+  acceptance_status: pending
+  release_status: not_published
+  blockers:
+  - 确认 EuRoC 授权、标定与真值时间对齐，说明误差统计、位姿插值和失败段处理。
+  - 确认片上 SRAM、时钟域和数值精度。只完成前端或使用主机后端时仅报告子模块实验。
+privacy:
+  local_artifacts_only_by_default: true
+  forbid_default_upload:
+  - PDK
+  - license_info
+  - private_rtl
+  - private_netlist
+  - layout_database
+  - extracted_netlist
+  - rule_decks
+  - physical_verification_reports
+  - raw_waveforms
+  - full_logs
+  - full_agent_trajectory
+  - restricted_datasets
+  public_receipt: whitelist_structured_status_after_user_authorization

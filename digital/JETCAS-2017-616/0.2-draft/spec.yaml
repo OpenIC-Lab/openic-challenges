@@ -1,0 +1,383 @@
+schema_version: '0.3'
+challenge_id: JETCAS-2017-616
+task_version: 0.2-draft
+display_id: JETCAS-616
+title: 'PolarBear: A 28-nm FD-SOI ASIC for Decoding of Polar Codes'
+field: digital
+task_type: circuit_reproduction
+levels:
+- L1
+- L2
+- L3
+status: draft
+trial_readiness: ready_for_local_trial_after_source_and_environment_check
+difficulty: advanced
+source:
+  doi: 10.1109/JETCAS.2017.2745704
+  year: 2017
+  venue: JETCAS
+  original_number: '616'
+  authors:
+  - Pascal Giard
+  - Alexios Balatsoukas-Stimming
+  - Thomas Christoph Müller
+  - Andrea Bonetti
+  - Claude Thibeault
+  - Warren J. Gross
+  - Philippe Flatresse
+  - Andreas Burg
+  doi_url: https://doi.org/10.1109/JETCAS.2017.2745704
+  full_text_url: null
+  full_text_status: verified_user_supplied
+  expected_pdf_pages: 14
+  verified_pdf_sha256: e4d22ede6c894a960b94e382645a640772c522482d8da1efd11dbab149640b70
+  local_material_path: references/paper.pdf
+  bundled: false
+  redistribution: not_verified; do_not_host_or_redistribute
+scope:
+  target_dut: 实现 PolarBear 的可配置 SC / SC-Flip / CRC 辅助 SCL 译码器和专用展开 SC 译码器。分开考察纠错能力、最坏延迟及持续编码吞吐。
+  layout_focus: 检查部分和网络、路径度量排序器和展开核跨级寄存器的布线。分核记录时钟门控、保持时间与时钟树功耗。
+  comparison_metric_ids:
+  - sc_cyc
+  - sc_rate
+  - sc_energy
+  - scf_max
+  - scf_floor
+  - scl_cyc
+  - scl_rate
+  - scl_energy
+  - unrolled_cyc
+  - unrolled_rate
+  - unrolled_power
+  - unrolled_energy
+  excluded:
+  - silicon_measurement
+  - tapeout
+  requirements:
+  - 可配置核固定 (1024,512)，信道与内部 LLR 均为 6 位，SCL 路径度量 8 位。复现部分和更新、路径排序及路径存储复制，明确冻结位集合。
+  - 按 Table II 为 SCF 和 SCL 加入 CRC-8，生成多项式 x⁸+x⁷+x⁴+x²+x+1。记录 CRC 位、有效载荷与信息位的关系。SCF 最多 8 次尝试，SCL 列表长度为 4。
+  - 专用核采用系统码 (1024,869)、内部 5 位和信道 4 位 LLR，完全展开并部分流水，目标启动间隔 50 拍。两核分别计面积和功耗。
+environment:
+  foundry: STMicroelectronics
+  node_nm: 28
+  process_variant: 28 nm FD-SOI CMOS
+  simulator: any_compatible_licensed_local_rtl_and_gate_simulator
+  require_legal_local_PDK: true
+  missing_or_different_process: BLOCKED for same-process PPA. Report ported or reduced designs separately.
+interfaces:
+  status: proposed_confirm_with_paper
+  ports:
+  - clk
+  - rst_n
+  - mode
+  - frozen_mask
+  - llr_valid
+  - llr_in
+  - frame_ready
+  - bits_out
+  - out_valid
+  - crc_ok
+  - attempts_used
+digital_verification:
+  reference_model: 用两套码参数分别构造极化编码器和量化参考译码器。固定冻结位、比特反转、饱和、相等度量排序与 CRC 初始化。单独计算 FER。
+  counting_rule: 每帧按 1024 个编码比特计吞吐及能耗，另列扣除冻结位和 CRC 的净吞吐。SCF 的典型值与最坏值分别统计。禁止把两种码的结果拼成一个工作点。
+  test_cases:
+  - id: known
+    stimulus: 对两种码分别注入全零及已编码的非零数据，在高可靠度下测试。
+    expected: 恢复有效载荷，冻结位始终为零，CRC 模式验证通过。
+  - id: retry
+    stimulus: 固定种子 616 选择首轮 CRC 失败、翻转后成功以及用尽尝试的向量。
+    expected: SCF 的停止次序与模型一致，分别报告平均及最坏延迟。
+  - id: paths
+    stimulus: 构造并列 LLR，检查列表剪枝、CRC 选择和无候选通过时的回退。
+    expected: 每步存活路径和最终信息位匹配模型，记录误帧而非静默丢弃。
+  - id: overlap
+    stimulus: 专用核每 50 拍注入不同码字，连续至少 12 帧。
+    expected: 输出顺序一致，分别测量首帧延迟与相邻输出间隔。
+conditions:
+- id: sc
+  label: 灵活核 SC
+  description: 关闭列表与翻转。
+  source: Table III, SC
+  parameters:
+  - id: code
+    label: 码参数
+    status: specified
+    value: (1024,512)
+  - id: vdd
+    label: 电源
+    status: specified
+    value: 0.9
+    unit: V
+  - id: freq
+    label: 时钟
+    status: specified
+    value: 336
+    unit: MHz
+- id: scf
+  label: 灵活核 SCF
+  description: CRC-8，T=8，单列用尽尝试的帧。
+  source: Table III, SCF
+  parameters:
+  - id: code
+    label: 码参数
+    status: specified
+    value: (1024,512)
+  - id: vdd
+    label: 电源
+    status: specified
+    value: 0.9
+    unit: V
+  - id: freq
+    label: 时钟
+    status: specified
+    value: 336
+    unit: MHz
+- id: scl
+  label: 灵活核 SCL
+  description: CRC-8，L=4。
+  source: Table III, SCL, 0.9 V
+  parameters:
+  - id: code
+    label: 码参数
+    status: specified
+    value: (1024,512)
+  - id: vdd
+    label: 电源
+    status: specified
+    value: 0.9
+    unit: V
+  - id: freq
+    label: 时钟
+    status: specified
+    value: 308
+    unit: MHz
+- id: unrolled
+  label: 展开 SC
+  description: 部分流水，设计点 Eb/N₀ 为 4 dB。
+  source: §IV-C, Table IV
+  parameters:
+  - id: code
+    label: 码参数
+    status: specified
+    value: (1024,869)
+  - id: vdd
+    label: 电源
+    status: specified
+    value: 0.9
+    unit: V
+  - id: freq
+    label: 时钟
+    status: specified
+    value: 451
+    unit: MHz
+metrics:
+- id: sc_cyc
+  condition_id: sc
+  label: SC 延迟
+  unit: cycles
+  definition: 单帧周期数。
+  paper_reference:
+    kind: measured
+    status: specified
+    value: 1833
+    source: Table III, SC
+  reporting_required: true
+  acceptance:
+    required: false
+    status: pending
+- id: sc_rate
+  condition_id: sc
+  label: SC 编码吞吐
+  unit: Mb/s
+  definition: SC 持续编码吞吐。
+  paper_reference:
+    kind: measured
+    status: specified
+    value: 187.6
+    source: Table III, SC
+  reporting_required: true
+  acceptance:
+    required: false
+    status: pending
+- id: sc_energy
+  condition_id: sc
+  label: SC 能耗
+  unit: pJ/bit
+  definition: 每编码比特能量。
+  paper_reference:
+    kind: measured
+    status: specified
+    value: 95.0
+    source: Table III, SC
+  reporting_required: true
+  acceptance:
+    required: false
+    status: pending
+- id: scf_max
+  condition_id: scf
+  label: SCF 最坏延迟
+  unit: cycles
+  definition: 最多尝试时的单帧周期数。
+  paper_reference:
+    kind: measured
+    status: specified
+    value: 14664
+    source: Table III, SCF
+  reporting_required: true
+  acceptance:
+    required: false
+    status: pending
+- id: scf_floor
+  condition_id: scf
+  label: SCF 最坏吞吐
+  unit: Mb/s
+  definition: 最大尝试次数下的编码吞吐。
+  paper_reference:
+    kind: measured
+    status: specified
+    value: 23.5
+    source: Table III, SCF
+  reporting_required: true
+  acceptance:
+    required: false
+    status: pending
+- id: scl_cyc
+  condition_id: scl
+  label: SCL 延迟
+  unit: cycles
+  definition: 固定列表单帧周期数。
+  paper_reference:
+    kind: measured
+    status: specified
+    value: 2408
+    source: Table III, SCL, 0.9 V
+  reporting_required: true
+  acceptance:
+    required: false
+    status: pending
+- id: scl_rate
+  condition_id: scl
+  label: SCL 编码吞吐
+  unit: Mb/s
+  definition: SCL 持续编码吞吐。
+  paper_reference:
+    kind: measured
+    status: specified
+    value: 130.9
+    source: Table III, SCL, 0.9 V
+  reporting_required: true
+  acceptance:
+    required: false
+    status: pending
+- id: scl_energy
+  condition_id: scl
+  label: SCL 能耗
+  unit: pJ/bit
+  definition: 每编码比特能量。
+  paper_reference:
+    kind: measured
+    status: specified
+    value: 178.1
+    source: Table III, SCL, 0.9 V
+  reporting_required: true
+  acceptance:
+    required: false
+    status: pending
+- id: unrolled_cyc
+  condition_id: unrolled
+  label: 展开核延迟
+  unit: cycles
+  definition: 首个码字的流水延迟。
+  paper_reference:
+    kind: measured
+    status: specified
+    value: 283
+    source: §IV-C, Table IV
+  reporting_required: true
+  acceptance:
+    required: false
+    status: pending
+- id: unrolled_rate
+  condition_id: unrolled
+  label: 展开核吞吐
+  unit: Mb/s
+  definition: 按稳态码字间隔计算。
+  paper_reference:
+    kind: measured
+    status: specified
+    value: 9233.8
+    source: §IV-C, Table IV
+  reporting_required: true
+  acceptance:
+    required: false
+    status: pending
+- id: unrolled_power
+  condition_id: unrolled
+  label: 展开核功耗
+  unit: mW
+  definition: 展开核工作功耗。
+  paper_reference:
+    kind: measured
+    status: specified
+    value: 10.6
+    source: §IV-C, Table IV
+  reporting_required: true
+  acceptance:
+    required: false
+    status: pending
+- id: unrolled_energy
+  condition_id: unrolled
+  label: 展开核能耗
+  unit: pJ/bit
+  definition: 每编码比特能量，表 IV 舍入到 1.2。
+  paper_reference:
+    kind: measured
+    status: specified
+    value: 1.15
+    source: §IV-C, p. 625
+  reporting_required: true
+  acceptance:
+    required: false
+    status: pending
+deliverables:
+  required_roles:
+  - netlist
+  - testbench
+  - measurement_code
+  - raw_evidence
+  - manifest_json
+  - result_json
+  - replay_instructions
+  - design_report
+  agent_generated:
+  - rtl
+  - netlist
+  - testbench
+  - reference_model
+  - measurement_code
+  - replay_instructions
+  - design_report
+  local_only_by_default: true
+review:
+  acceptance_status: pending
+  release_status: not_published
+  blockers:
+  - 核对冻结位生成、LLR 量化步长与 CRC 约定。
+  - 分开记录核心边界、供电、体偏置与有效时钟。
+privacy:
+  local_artifacts_only_by_default: true
+  forbid_default_upload:
+  - PDK
+  - license_info
+  - private_rtl
+  - private_netlist
+  - layout_database
+  - extracted_netlist
+  - rule_decks
+  - physical_verification_reports
+  - raw_waveforms
+  - full_logs
+  - full_agent_trajectory
+  - restricted_datasets
+  public_receipt: whitelist_structured_status_after_user_authorization

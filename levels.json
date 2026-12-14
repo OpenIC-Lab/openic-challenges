@@ -3,6 +3,14 @@
     "name": "前仿真性能复现",
     "stage": "pre_layout",
     "additional_roles": ["pre_layout_results"],
+    "digital": {
+      "name": "RTL 验证与综合基线",
+      "additional_roles": ["rtl", "reference_model", "regression_results", "timing_constraints", "synthesis_report", "equivalence_report", "pre_layout_sta", "pre_layout_power"],
+      "criteria": [
+        "保留核心架构，以独立参考模型核对可综合 RTL，覆盖题设用例、边界和连续输入，保存种子及回归记录。",
+        "使用授权工艺库综合并核对等价性，按工况报告约束、静态时序、功耗、吞吐与面积。异工艺和缩小规模的结果单列。"
+      ]
+    },
     "criteria": [
       "保留论文核心架构，完成晶体管级网表和必要的数字控制，使用合法本地 PDK、仿真器与可复跑的测试平台。",
       "按工况记录前仿基线，逐项报告性能、论文参考及不可比原因；行为模型不能代替晶体管级前仿。"
@@ -10,6 +18,13 @@
   },
   "L2": {
     "name": "自动化版图与后仿真性能复现",
+    "digital": {
+      "additional_roles": ["spef", "sdf", "post_layout_sta", "post_layout_power", "post_layout_equivalence"],
+      "criteria": [
+        "记录 Agent 布局布线操作、约束和人工干预，检查连接与逻辑等价性，提取实际寄生并复查时序。",
+        "按 L1 同工况做 SDF 回标门级回归和功耗分析，对照布线前后的功能、时序、吞吐、功耗与面积。L2 不要求 DRC 清零。"
+      ]
+    },
     "stage": "post_layout",
     "additional_roles": ["layout_database", "layout_automation", "connectivity_report", "pex_report", "extracted_netlist", "post_layout_results", "pre_post_comparison"],
     "criteria": [

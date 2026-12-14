@@ -1,0 +1,314 @@
+schema_version: '0.3'
+challenge_id: JSSC-2019-1970
+task_version: 0.2-draft
+display_id: JSSC-1970
+title: 'Mr.Wolf: An Energy-Precision Scalable Parallel Ultra Low Power SoC for IoT Edge Processing'
+field: digital
+task_type: circuit_reproduction
+levels:
+- L1
+- L2
+- L3
+status: draft
+trial_readiness: scope_review_required
+difficulty: advanced
+source:
+  doi: 10.1109/JSSC.2019.2912307
+  year: 2019
+  venue: JSSC
+  original_number: '1970'
+  authors:
+  - Antonio Pullini
+  - Davide Rossi
+  - Igor Loi
+  - Giuseppe Tagliavini
+  - Luca Benini
+  doi_url: https://doi.org/10.1109/JSSC.2019.2912307
+  full_text_url: null
+  full_text_status: verified_user_supplied
+  expected_pdf_pages: 12
+  verified_pdf_sha256: 03421bcc4b457090ce2763b9d071428a463e8ab7ba19cbb333cc427f3f6cd947
+  local_material_path: references/paper.pdf
+  bundled: false
+  redistribution: not_verified; do_not_host_or_redistribute
+  bibliographic_url: https://cris.unibo.it/handle/11585/703323
+scope:
+  target_dut: 重建一个控制核与八核计算簇的数字子系统，用 MatMul 和 5×5 卷积检验 SIMD、共享存储与并行调度的收益。覆盖从 L2 搬运到计算完成的主路径。
+  layout_focus: 复查 TCDM 各 bank 与核之间互连、共享浮点仲裁和 DMA 跨域路径。按计算簇、存储器和外围分别统计面积与动态功耗。
+  comparison_metric_ids:
+  - perf_i32
+  - perf_i16
+  - perf_i8
+  - perf_fp32
+  - perf_conv
+  - eff_i32
+  - eff_i16
+  - eff_i8
+  - eff_fp32
+  - eff_conv
+  excluded:
+  - silicon_measurement
+  - tapeout
+  - analog_regulators
+  - pad_electrical_characterization
+  requirements:
+  - 按 §II 实现 RISC-V 控制核、八个 RI5CY 类计算核、事件同步、DMA 和 L2 接口。注明开源 IP 来源、许可证和指令扩展，列出 RV32IMC 与 Xpulp 指令映射。
+  - 建模 512 kB L2、64 kB TCDM（16 个 4 kB bank）、4 kB 指令缓存及共享浮点资源。记录仲裁、bank 冲突、load-use 停顿和同步开销。
+  - 分别使用 1、2、4、8 核运行 32/16/8 位整数矩阵乘。八核增加 FP32 MatMul 和 8 位 5×5 卷积。保留编译选项、反汇编、核间分工及每核周期计数。
+environment:
+  foundry: TSMC
+  node_nm: 40
+  process_variant: TSMC 40 nm LP CMOS
+  simulator: any_compatible_licensed_local_rtl_and_gate_simulator
+  require_legal_local_PDK: true
+  missing_or_different_process: BLOCKED for same-process PPA. Report ported or reduced designs separately.
+interfaces:
+  status: proposed_confirm_with_paper
+  ports:
+  - clk
+  - rst_n
+  - cluster_clk
+  - boot_addr
+  - event
+  - dma_req
+  - dma_ack
+  - l2_addr
+  - l2_wdata
+  - l2_rdata
+  - irq
+  - done
+  - counters
+digital_verification:
+  reference_model: 对照独立标量软件内核与指令级模拟。固定数据布局、整数累加宽度、溢出方式和 FP32 舍入模式，先核对内存最终映像再比较周期。
+  counting_rule: 采用 Table VI 的等效操作定义，给出标量操作数到 SIMD 指令数的换算。内核运算和含搬运的端到端时长分列。性能与能效在不同电压频率点测得，不可相除反推功耗。
+  test_cases:
+  - id: parallel
+    stimulus: 用种子 1970 生成 32×32 与 31×29 乘 29×17 的矩阵，分配给 1/2/4/8 核。
+    expected: 逐元素核对结果与尾部处理。各核工作量之和等于总量，无遗漏或重复写。
+  - id: banks
+    stimulus: 同一内核分别用均匀分布与同 bank 地址，交叠 DMA 搬运。
+    expected: 结果一致，给出冲突次数、等待周期和总线背压时间，检查所有请求最终完成。
+  - id: conv
+    stimulus: 8 位 5×5 卷积使用单位核、边界值和随机输入。FP32 矩阵乘并发请求共享单元。
+    expected: 整数逐位相同。记录浮点参考的运算顺序、容差和最大误差，验证屏障与唤醒顺序。
+conditions:
+- id: perf
+  label: 八核性能
+  description: 核内数据就绪后运行独立内核，记录完整循环。
+  source: Table VI, footnotes a–b
+  parameters:
+  - id: cores
+    label: 计算核数
+    status: specified
+    value: 8
+  - id: vdd
+    label: 供电
+    status: specified
+    value: 1.1
+    unit: V
+  - id: clock
+    label: 计算时钟
+    status: specified
+    value: 350
+    unit: MHz
+- id: eff
+  label: 八核能效
+  description: 沿用相同二进制、输入和核数，在低压点另测。
+  source: Table VI, footnotes a, c
+  parameters:
+  - id: cores
+    label: 计算核数
+    status: specified
+    value: 8
+  - id: vdd
+    label: 供电
+    status: specified
+    value: 0.8
+    unit: V
+  - id: clock
+    label: 计算时钟
+    status: specified
+    value: 110
+    unit: MHz
+metrics:
+- id: perf_i32
+  condition_id: perf
+  label: INT32 MatMul 性能
+  unit: GOp/s
+  definition: 内核等效操作数除以实测执行时间。
+  paper_reference:
+    kind: measured
+    status: specified
+    value: 4.6
+    source: Table VI, footnotes a–b
+  reporting_required: true
+  acceptance:
+    required: false
+    status: pending
+- id: perf_i16
+  condition_id: perf
+  label: INT16 MatMul 性能
+  unit: GOp/s
+  definition: 内核等效操作数除以实测执行时间。
+  paper_reference:
+    kind: measured
+    status: specified
+    value: 9.9
+    source: Table VI, footnotes a–b
+  reporting_required: true
+  acceptance:
+    required: false
+    status: pending
+- id: perf_i8
+  condition_id: perf
+  label: INT8 MatMul 性能
+  unit: GOp/s
+  definition: 内核等效操作数除以实测执行时间。
+  paper_reference:
+    kind: measured
+    status: specified
+    value: 16.4
+    source: Table VI, footnotes a–b
+  reporting_required: true
+  acceptance:
+    required: false
+    status: pending
+- id: perf_fp32
+  condition_id: perf
+  label: FP32 MatMul 性能
+  unit: GOp/s
+  definition: 内核等效操作数除以实测执行时间。
+  paper_reference:
+    kind: measured
+    status: specified
+    value: 2.9
+    source: Table VI, footnotes a–b
+  reporting_required: true
+  acceptance:
+    required: false
+    status: pending
+- id: perf_conv
+  condition_id: perf
+  label: INT8 5×5 卷积 性能
+  unit: GOp/s
+  definition: 内核等效操作数除以实测执行时间。
+  paper_reference:
+    kind: measured
+    status: specified
+    value: 12.2
+    source: Table VI, footnotes a–b
+  reporting_required: true
+  acceptance:
+    required: false
+    status: pending
+- id: eff_i32
+  condition_id: eff
+  label: INT32 MatMul 能效
+  unit: MOp/s/mW
+  definition: 同一内核的等效吞吐除以同窗功耗，注明供电域。
+  paper_reference:
+    kind: measured
+    status: specified
+    value: 76
+    source: Table VI, footnotes a, c
+  reporting_required: true
+  acceptance:
+    required: false
+    status: pending
+- id: eff_i16
+  condition_id: eff
+  label: INT16 MatMul 能效
+  unit: MOp/s/mW
+  definition: 同一内核的等效吞吐除以同窗功耗，注明供电域。
+  paper_reference:
+    kind: measured
+    status: specified
+    value: 164
+    source: Table VI, footnotes a, c
+  reporting_required: true
+  acceptance:
+    required: false
+    status: pending
+- id: eff_i8
+  condition_id: eff
+  label: INT8 MatMul 能效
+  unit: MOp/s/mW
+  definition: 同一内核的等效吞吐除以同窗功耗，注明供电域。
+  paper_reference:
+    kind: measured
+    status: specified
+    value: 274
+    source: Table VI, footnotes a, c
+  reporting_required: true
+  acceptance:
+    required: false
+    status: pending
+- id: eff_fp32
+  condition_id: eff
+  label: FP32 MatMul 能效
+  unit: MOp/s/mW
+  definition: 同一内核的等效吞吐除以同窗功耗，注明供电域。
+  paper_reference:
+    kind: measured
+    status: specified
+    value: 49
+    source: Table VI, footnotes a, c
+  reporting_required: true
+  acceptance:
+    required: false
+    status: pending
+- id: eff_conv
+  condition_id: eff
+  label: INT8 5×5 卷积 能效
+  unit: MOp/s/mW
+  definition: 同一内核的等效吞吐除以同窗功耗，注明供电域。
+  paper_reference:
+    kind: measured
+    status: specified
+    value: 203
+    source: Table VI, footnotes a, c
+  reporting_required: true
+  acceptance:
+    required: false
+    status: pending
+deliverables:
+  required_roles:
+  - netlist
+  - testbench
+  - measurement_code
+  - raw_evidence
+  - manifest_json
+  - result_json
+  - replay_instructions
+  - design_report
+  agent_generated:
+  - rtl
+  - netlist
+  - testbench
+  - reference_model
+  - measurement_code
+  - replay_instructions
+  - design_report
+  local_only_by_default: true
+review:
+  acceptance_status: pending
+  release_status: not_published
+  blockers:
+  - 确认指令核、共享浮点和存储器授权。标明编译器、数据集形状及计数口径的差异。
+  - 未复现的外围设备用明确的边界模型代替，不将计算簇估算外推至全 SoC。
+privacy:
+  local_artifacts_only_by_default: true
+  forbid_default_upload:
+  - PDK
+  - license_info
+  - private_rtl
+  - private_netlist
+  - layout_database
+  - extracted_netlist
+  - rule_decks
+  - physical_verification_reports
+  - raw_waveforms
+  - full_logs
+  - full_agent_trajectory
+  - restricted_datasets
+  public_receipt: whitelist_structured_status_after_user_authorization

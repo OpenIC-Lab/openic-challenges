@@ -1,0 +1,361 @@
+schema_version: '0.3'
+challenge_id: JSSC-2025-3749
+task_version: 0.2-draft
+display_id: JSSC-3749
+title: A 65-nm Digital Stochastic Compute-in-Memory CNN Processor With 8-bit Precision
+field: digital
+task_type: circuit_reproduction
+levels:
+- L1
+- L2
+- L3
+status: draft
+trial_readiness: scope_review_required
+difficulty: advanced
+source:
+  doi: 10.1109/JSSC.2025.3554554
+  year: 2025
+  venue: JSSC
+  original_number: '3749'
+  authors:
+  - Jiyue Yang
+  - Tianmu Li
+  - Wojciech Romaszkan
+  - Puneet Gupta
+  - Sudhakar Pamarti
+  doi_url: https://doi.org/10.1109/JSSC.2025.3554554
+  full_text_url: null
+  full_text_status: verified_user_supplied
+  expected_pdf_pages: 13
+  verified_pdf_sha256: f87ade82bd1c1bf33664493f9003816e723ea6332c009f699b491c176629da93
+  local_material_path: references/paper.pdf
+  bundled: false
+  redistribution: not_verified; do_not_host_or_redistribute
+scope:
+  target_dut: 复现 65 nm 数字随机计算存内处理器，从随机比特流、正负权重阵列一路验证到卷积和分类。以满载矩阵向量乘法和真实网络之间的能效差为主线。
+  layout_focus: 核对 4×8 宏阵列、输入与权重 SRAM、跨宏计数树和时钟分配。若用标准单元模拟 10T 位单元，单列替代成本，不能等同原宏面积或能效。
+  comparison_metric_ids:
+  - mvm_latency
+  - mvm_eff
+  - peak_eff
+  - mnist_acc
+  - mnist_energy
+  - mnist_time
+  - cifar_acc
+  - cifar_energy
+  - cifar_time
+  excluded:
+  - silicon_measurement
+  - tapeout
+  - 14_nm_macro_prototype
+  requirements:
+  - 按 Figs. 4–7 建立激活和权重的随机数发生器。用单极性激活、符号与幅度分离的权重驱动正负两路 AND / OR 运算，逐项记录 LFSR 多项式、相位和共享组。
+  - 重建 32 个并行 SCIM 宏、行选择、局部累加、跨宏计数和 2×2 平均池化。按 Table I 固定 8 位权重、8 位激活、11 位输出，交代随机流长、跳算及饱和的关系。
+  - 在同一系统模型上运行满占用矩阵向量乘、MNIST LeNet-5 和 CIFAR-10 TinyConv-4。记录权重来源、量化、测试样本清单与映射利用率，分开报告训练与推理结果。
+environment:
+  foundry: null
+  node_nm: 65
+  process_variant: 65 nm CMOS, digital stochastic compute-in-memory
+  simulator: any_compatible_licensed_local_rtl_and_gate_simulator
+  require_legal_local_PDK: true
+  missing_or_different_process: BLOCKED for same-process PPA. Report ported or reduced designs separately.
+interfaces:
+  status: proposed_confirm_with_paper
+  ports:
+  - clk
+  - rst_n
+  - act_valid
+  - act_data
+  - weight_valid
+  - weight_data
+  - seed
+  - cfg_layer
+  - start
+  - ready
+  - result_valid
+  - result
+digital_verification:
+  reference_model: 写出与 RTL 独立的逐比特模型，固定随机源后核对每一步正负路径和计数结果。另以高精度卷积计算统计误差，避免把 OR 饱和当作线性累加。
+  counting_rule: 能效按逻辑 8 位运算数除以同窗系统能耗，同时给出 MAC 计数约定和实际随机位操作数。表 I 的整帧延迟、单次 MVM 延迟和图 17 的满载峰值分开报告。
+  test_cases:
+  - id: polarity
+    stimulus: 单个激活非零，分别给零权重、等幅正负权重和全零输入。
+    expected: 检查零输出、正负支路互换和符号码。逐拍比对 SNG 与计数器。
+  - id: saturation
+    stimulus: 输入满幅同号向量，再换成正负交错向量。分别使用共享与错相的种子，记录至少 16 组。
+    expected: 同一配置下 RTL 与逐位模型一致，相对精确点积给出偏差、方差与饱和比例。
+  - id: mapping
+    stimulus: 连续加载两个不同卷积窗口，交替启用池化和跳算，随后跑分类集。
+    expected: 核对窗口边界、通道顺序与分类结果。启用近似计算时分别记录精度与节省的周期。
+conditions:
+- id: mvm
+  label: 满载矩阵向量乘
+  description: 32×256 矩阵与长度 256 的向量相乘，无稀疏跳过。
+  source: §IV, Table I
+  parameters:
+  - id: vdd
+    label: 计算阵列电压
+    status: specified
+    value: 0.8
+    unit: V
+  - id: clock
+    label: 时钟
+    status: specified
+    value: 4
+    unit: MHz
+  - id: weight_bits
+    label: 权重
+    status: specified
+    value: 8
+    unit: bit
+  - id: activation_bits
+    label: 激活
+    status: specified
+    value: 8
+    unit: bit
+- id: peak
+  label: 低压满载
+  description: 固定展开宽度 256，激活和权重均无稀疏，单列 SRAM 电压和实测时钟。
+  source: §IV, Figs. 15, 17, Table III (65 nm)
+  parameters:
+  - id: vdd
+    label: 计算阵列电压
+    status: specified
+    value: 0.7
+    unit: V
+  - id: clock
+    label: 时钟
+    status: pending
+    unit: MHz
+  - id: weight_bits
+    label: 权重
+    status: specified
+    value: 8
+    unit: bit
+  - id: activation_bits
+    label: 激活
+    status: specified
+    value: 8
+    unit: bit
+- id: mnist
+  label: LeNet-5
+  description: 按 Table I 的网络层配置逐帧运行 MNIST。
+  source: Table I, MNIST
+  parameters:
+  - id: vdd
+    label: 计算阵列电压
+    status: specified
+    value: 0.8
+    unit: V
+  - id: clock
+    label: 时钟
+    status: specified
+    value: 4
+    unit: MHz
+  - id: weight_bits
+    label: 权重
+    status: specified
+    value: 8
+    unit: bit
+  - id: activation_bits
+    label: 激活
+    status: specified
+    value: 8
+    unit: bit
+- id: cifar
+  label: TinyConv-4
+  description: 对 CIFAR-10 测试子集运行三层卷积与末层分类。
+  source: §IV, Table I, CIFAR-10
+  parameters:
+  - id: vdd
+    label: 计算阵列电压
+    status: specified
+    value: 0.8
+    unit: V
+  - id: clock
+    label: 时钟
+    status: specified
+    value: 4
+    unit: MHz
+  - id: weight_bits
+    label: 权重
+    status: specified
+    value: 8
+    unit: bit
+  - id: activation_bits
+    label: 激活
+    status: specified
+    value: 8
+    unit: bit
+  - id: images
+    label: 测试样本数
+    status: specified
+    value: 1000
+metrics:
+- id: mvm_latency
+  condition_id: mvm
+  label: MVM 延迟
+  unit: µs
+  definition: 一个完整矩阵向量乘的时间。
+  paper_reference:
+    kind: measured
+    status: specified
+    value: 1
+    source: §IV, Table I
+  reporting_required: true
+  acceptance:
+    required: false
+    status: pending
+- id: mvm_eff
+  condition_id: mvm
+  label: MVM 能效
+  unit: TOPS/W
+  definition: 满载计算对应的系统能效。
+  paper_reference:
+    kind: measured
+    status: specified
+    value: 5.75
+    source: §IV, Table I
+  reporting_required: true
+  acceptance:
+    required: false
+    status: pending
+- id: peak_eff
+  condition_id: peak
+  label: 系统峰值能效
+  unit: TOPS/W
+  definition: 65 nm 系统级满利用率能效，不含 14 nm 独立宏数据。
+  paper_reference:
+    kind: measured
+    status: specified
+    value: 7.96
+    source: §IV, Figs. 15, 17, Table III (65 nm)
+  reporting_required: true
+  acceptance:
+    required: false
+    status: pending
+- id: mnist_acc
+  condition_id: mnist
+  label: MNIST 准确率
+  unit: '%'
+  definition: 测试图像分类正确比例。
+  paper_reference:
+    kind: measured
+    status: specified
+    value: 99.1
+    source: Table I, MNIST
+  reporting_required: true
+  acceptance:
+    required: false
+    status: pending
+- id: mnist_energy
+  condition_id: mnist
+  label: MNIST 单帧能量
+  unit: µJ/frame
+  definition: 完整推理能量除以分类图像数。
+  paper_reference:
+    kind: measured
+    status: specified
+    value: 18.3
+    source: Table I, MNIST
+  reporting_required: true
+  acceptance:
+    required: false
+    status: pending
+- id: mnist_time
+  condition_id: mnist
+  label: MNIST 帧延迟
+  unit: ms/frame
+  definition: 单张图像的完整分类延迟。
+  paper_reference:
+    kind: measured
+    status: specified
+    value: 5.85
+    source: Table I, MNIST
+  reporting_required: true
+  acceptance:
+    required: false
+    status: pending
+- id: cifar_acc
+  condition_id: cifar
+  label: CIFAR-10 Top-1
+  unit: '%'
+  definition: 首选类别命中比例。
+  paper_reference:
+    kind: measured
+    status: specified
+    value: 73.5
+    source: §IV, Table I, CIFAR-10
+  reporting_required: true
+  acceptance:
+    required: false
+    status: pending
+- id: cifar_energy
+  condition_id: cifar
+  label: CIFAR-10 单帧能量
+  unit: µJ/frame
+  definition: 完整推理能量除以分类图像数。
+  paper_reference:
+    kind: measured
+    status: specified
+    value: 35.6
+    source: §IV, Table I, CIFAR-10
+  reporting_required: true
+  acceptance:
+    required: false
+    status: pending
+- id: cifar_time
+  condition_id: cifar
+  label: CIFAR-10 帧延迟
+  unit: ms/frame
+  definition: 单张图像的完整分类延迟。
+  paper_reference:
+    kind: measured
+    status: specified
+    value: 11.5
+    source: §IV, Table I, CIFAR-10
+  reporting_required: true
+  acceptance:
+    required: false
+    status: pending
+deliverables:
+  required_roles:
+  - netlist
+  - testbench
+  - measurement_code
+  - raw_evidence
+  - manifest_json
+  - result_json
+  - replay_instructions
+  - design_report
+  agent_generated:
+  - rtl
+  - netlist
+  - testbench
+  - reference_model
+  - measurement_code
+  - replay_instructions
+  - design_report
+  local_only_by_default: true
+review:
+  acceptance_status: pending
+  release_status: not_published
+  blockers:
+  - 需核实位单元、读出和 SRAM 的时序与能量。没有可靠宏模型时只能报告数字逻辑估算。
+  - 论文的随机流相位、训练权重与测试子集需核对，重训结果单列。
+privacy:
+  local_artifacts_only_by_default: true
+  forbid_default_upload:
+  - PDK
+  - license_info
+  - private_rtl
+  - private_netlist
+  - layout_database
+  - extracted_netlist
+  - rule_decks
+  - physical_verification_reports
+  - raw_waveforms
+  - full_logs
+  - full_agent_trajectory
+  - restricted_datasets
+  public_receipt: whitelist_structured_status_after_user_authorization

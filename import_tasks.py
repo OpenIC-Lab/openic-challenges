@@ -19,20 +19,22 @@ BASE_ROLES = {
 }
 
 
-def load_levels():
+def load_levels(field=None):
     """Resolve incremental requirements once so clients need not infer inheritance."""
     definitions = json.loads((ROOT / 'levels.json').read_text(encoding='utf-8'))
     levels = {}
     stages, roles, criteria = [], [], []
     for level in ('L1', 'L2', 'L3'):
         entry = definitions[level]
+        overrides = entry.get(field, {})
         stages.append(entry['stage'])
         roles.extend(entry['additional_roles'])
-        criteria.extend(entry['criteria'])
+        roles.extend(overrides.get('additional_roles', []))
+        criteria.extend(overrides.get('criteria', entry['criteria']))
         if len(set(roles) | BASE_ROLES) != len(roles) + len(BASE_ROLES):
             raise ValueError(f'{level}: duplicate deliverable role')
         levels[level] = {
-            'name': entry['name'], 'stages': stages.copy(),
+            'name': overrides.get('name', entry['name']), 'stages': stages.copy(),
             'required_roles': sorted(BASE_ROLES) + roles, 'criteria': criteria.copy(),
         }
         if level == 'L3':
@@ -52,6 +54,11 @@ def validate_task(t, path, text, levels):
     assert t['levels'] == list(levels), path
     assert all(f'**{level} ·' in text for level in t['levels']), path
     assert set(t['deliverables']['required_roles']) == BASE_ROLES, path
+
+    if t['field'] == 'digital':
+        cases = t['digital_verification']['test_cases']
+        if len({case['id'] for case in cases}) != len(cases):
+            raise ValueError(f'{path}: duplicate digital test case ID')
 
     condition_ids = {c['id'] for c in t['conditions']}
     metric_ids = {m['id'] for m in t['metrics']}
@@ -131,7 +138,8 @@ def build_catalog():
         index.append(index_entry(t, path.parent))
         tasks.append({'spec': t, 'task_markdown': text})
     return {'schema_version': schema['properties']['schema_version']['const'],
-            'levels': levels, 'index': index, 'tasks': tasks}
+            'levels': levels, 'levels_by_field': {'digital': load_levels('digital')},
+            'index': index, 'tasks': tasks}
 
 
 def work_plan(catalog, challenge_id, level):
@@ -142,13 +150,16 @@ def work_plan(catalog, challenge_id, level):
     row, spec = matches[0]
     if level not in row['levels']:
         raise ValueError(f'Unsupported level: {level}')
+    levels = catalog['levels_by_field'].get(row['field'], catalog['levels'])
     plan = {
         'challenge_id': challenge_id, 'task_version': row['task_version'],
         'challenge_level': level, 'path': row['path'], 'target_dut': spec['scope']['target_dut'],
         'trial_readiness': spec['trial_readiness'], 'acceptance_status': spec['review']['acceptance_status'],
         'local_only_by_default': spec['deliverables']['local_only_by_default'],
-        **catalog['levels'][level],
+        **levels[level],
     }
+    if row['field'] == 'digital':
+        plan['digital_verification'] = spec['digital_verification']
     if 'post_layout' in plan['stages']:
         plan['layout_focus'] = spec['scope']['layout_focus']
         plan['comparison_metric_ids'] = spec['scope']['comparison_metric_ids']

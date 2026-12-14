@@ -12,7 +12,7 @@
 
 <p align="center">
   <strong>选一篇真实论文，挑战一次可复核的复现。</strong><br>
-  从电路前仿、版图后仿到设计规则检查，把论文指标变成明确的工程任务。
+  从电路前仿或 RTL 验证、版图后仿到设计规则检查，把论文指标变成明确的工程任务。
 </p>
 
 <p align="center">
@@ -25,20 +25,21 @@
 
 ## 找到你的下一道题
 
-当前收录 **25 道候选赛题**。模拟及混合信号、射频方向已有任务；数字和硅光方向正在等待社区补充。
+当前收录 **32 道候选赛题**，涵盖模拟及混合信号、数字与射频。欢迎补充硅光赛题。
 
 | 方向 | 当前内容 | 入口 |
 | :--- | :--- | :--- |
 | **模拟及混合信号** | 23 题：数据转换器、放大器、比较器、基准源、电源管理与能量采集等 | [浏览赛题 →](analog-mixed-signal/) |
 | **射频** | 2 题：433 / 900 MHz 双频 RF 能量采集、32–40 GHz 7-bit 双向无源移相器 | [浏览赛题 →](rf/) |
-| **数字** | 待补充 | [查看方向 →](digital/) |
+| **数字** | 7 题，涵盖 FFT、纠错译码、AI 加速、并行 SoC 与视觉惯性里程计 | [浏览赛题 →](digital/) |
 | **硅光** | 待补充 | [查看方向 →](silicon-photonics/) |
 
-以下四道赛题展示了不同的复现目标。
+以下五道赛题展示了不同的复现目标。
 
 | 赛题 | 关注什么 | 工艺 |
 | :--- | :--- | :--- |
 | **[arXiv · 2612.18739](analog-mixed-signal/ARXIV-2026-2612.18739/0.2-draft/TASK.md)** | 开源二阶 VCO ΔΣ ADC，重建 Tiny Tapeout 版图并复现双频点后仿与片上 CIC | SkyWater 130 nm |
+| **[TCAS-I 2018 · 3291](digital/TCAS-I-2018-3291/0.2-draft/TASK.md)** | 1024 点双路流水 FFT，权衡定点误差、吞吐与每帧能耗 | 65 nm |
 | **[ISSCC 2025 · 9.5](analog-mixed-signal/ISSCC-2025-9.5/0.2-draft/TASK.md)** | 低压差 LDO：环路稳定性、负载瞬态与补偿节点寄生 | 180 nm |
 | **[JSSC 2026 · 2821](analog-mixed-signal/JSSC-2026-2821/0.2-draft/TASK.md)** | DBSC-E 比较器：动态偏置、自时钟锁存与寄生不对称 | 65 nm |
 | **[JSSC 2026 · 4097](rf/JSSC-2026-4097/0.2-draft/TASK.md)** | 双频 RF 能量采集：RF–DC 整流、协作 DC–DC 与 MPPT | 180 nm |
@@ -51,7 +52,7 @@
 
 | L1 · 建立前仿基线 | L2 · 验证版图影响 | L3 · 完成 DRC 与复验 |
 | :--- | :--- | :--- |
-| 晶体管级设计、测试平台与前仿性能对照 | L1 + Agent 自动化版图、连接核对、PEX 与同工况后仿 | L2 + 最终版图完整 DRC 零违规、无豁免 |
+| 模拟与射频建立晶体管级前仿基线，数字完成 RTL 功能验证、综合与前端时序分析 | L1 + Agent 自动化版图、连接核对、PEX 与同工况后仿 | L2 + 最终版图完整 DRC 零违规、无豁免 |
 | 不要求版图 | 不要求 DRC 清零 | 修版后重新核对连接、提取寄生并复跑后仿 |
 
 等级表示工作深度，不替代题目难度 `difficulty`，也不代表已通过独立验证或流片签核。`pending` 条件仍待确认，`provisional` 阈值仅为候选，不能据此自动判定通过。
@@ -95,7 +96,7 @@ python import_tasks.py --challenge JSSC-2017-1443 --level L2
 欢迎通过 Pull Request 补充任务、纠正来源与指标，或完善验证要求。
 
 1. 在对应方向下维护 `TASK.md` 与 `spec.yaml`，保持题号、版本、来源定位和单位一致。
-2. 按 [分级规则](LEVELS.md) 写清每个等级的范围与证据。新增数字、硅光等任务时，按对应设计流程制定分级标准。
+2. 按 [分级规则](LEVELS.md) 写清每个等级的范围与证据。数字题在 `digital_verification` 中提供参考模型、统计口径及可复跑测试。新增方向按对应设计流程制定分级标准。
 3. 运行全库校验后提交 PR，说明修改依据与影响。涉及论文的内容只提供引用与合法来源链接。
 
 安装 `jsonschema` 和 `PyYAML` 后，在仓库根目录运行：
@@ -118,7 +119,7 @@ python import_tasks.py --export catalog.json
 - 论文参考值与验收阈值相互独立，`provisional` 不代表正式通过标准。
 - 来源定位 `source` 与必要的技术说明 `notes` 单独保存，不进入正文默认视图；`source.bundled: false` 表示不附带论文 PDF。
 - 分级版规格使用 schema `0.3`，沿用已有的 `0.2-draft` 题号和路径。任务类型为 `circuit_reproduction`，不再用全局 `pre_layout` 限定工作范围。
-- 导出的 `levels` 提供等级定义，每题的 `index[].levels` 给出可选项，仍是一题一行。网站按 `challenge_level` 展示累计要求，按题号、版本和等级区分成绩。
+- 导出的 `levels` 提供默认等级定义，数字题使用 `levels_by_field.digital`，每题的 `index[].levels` 给出可选项，仍是一题一行。网站按 `challenge_level` 展示累计要求，按题号、版本和等级区分成绩。
 
 规范来源：[task.schema.json](task.schema.json) · [levels.json](levels.json) · [import_tasks.py](import_tasks.py)
 

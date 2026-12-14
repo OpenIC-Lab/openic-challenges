@@ -1,0 +1,300 @@
+schema_version: '0.3'
+challenge_id: JSSC-2024-855
+task_version: 0.2-draft
+display_id: JSSC-855
+title: 'FreFlex: A High-Performance Processor for Convolution and Attention Computations via Sparsity-Adaptive Dynamic Frequency
+  Boosting'
+field: digital
+task_type: circuit_reproduction
+levels:
+- L1
+- L2
+- L3
+status: draft
+trial_readiness: ready_for_local_trial_after_source_and_environment_check
+difficulty: advanced
+source:
+  doi: 10.1109/JSSC.2023.3341348
+  year: 2024
+  venue: JSSC
+  original_number: '855'
+  authors:
+  - Sadhana Shanmuga Sundaram
+  - Yugandhar Khodke
+  - Yidong Li
+  - Sung-Joon Jang
+  - Sang-Seol Lee
+  - Mingu Kang
+  doi_url: https://doi.org/10.1109/JSSC.2023.3341348
+  full_text_url: null
+  full_text_status: verified_user_supplied
+  expected_pdf_pages: 12
+  verified_pdf_sha256: 6cc2db2908fb2c2ab5f680509225ed41cf47c51ab5a4b23c360f1fc57dcb5b13
+  local_material_path: references/paper.pdf
+  bundled: false
+  redistribution: not_verified; do_not_host_or_redistribute
+scope:
+  target_dut: 为卷积与注意力矩阵乘实现 32×16 脉动阵列，在固定核心功耗预算下测量稀疏度分组和动态调频带来的净加速。
+  layout_focus: 按 PE 邻接关系布线，检查输入广播、SRAM 端口和分组 FIFO 拥塞。为各频点建立时序约束，核对跨域控制、时钟切换及最小脉宽。
+  comparison_metric_ids:
+  - boost_freq
+  - speedup
+  - budget_rate
+  - eff_min
+  - eff_max
+  - peak_clk
+  - peak_rate
+  - die
+  excluded:
+  - silicon_measurement
+  - tapeout
+  requirements:
+  - 按 Figs. 7–13 实现 INT8 激活与权重、24 位部分和、输入与部分和存储、零值门控。卷积及注意力中的 QKᵀ、AV 均走同一计算阵列。
+  - 用四个可编程阈值将输入分到五个地址 FIFO，按稀疏度调序并恢复原输出地址。对动态变化的权重和激活分别记录零位置重合度。
+  - 建立可复核的功耗与频率查找表，选择预算内的离散频点，模拟无毛刺时钟切换、停钟及重新启动。分别跑固定频率、仅分组和分组加调频三个版本。
+environment:
+  foundry: null
+  node_nm: 65
+  process_variant: 65 nm CMOS
+  simulator: any_compatible_licensed_local_rtl_and_gate_simulator
+  require_legal_local_PDK: true
+  missing_or_different_process: BLOCKED for same-process PPA. Report ported or reduced designs separately.
+interfaces:
+  status: proposed_confirm_with_paper
+  ports:
+  - clk
+  - rst_n
+  - in_valid
+  - in_ready
+  - activation
+  - weight
+  - psum_in
+  - address
+  - sparse_thresholds
+  - freq_sel
+  - switch_ack
+  - result_valid
+  - result_addr
+  - result
+digital_verification:
+  reference_model: 固定饱和及累加顺序，以独立整数卷积和矩阵乘为参考。按原地址逐元素对照，频率改变只影响时间，不应改变数学结果。
+  counting_rule: 1 MAC 计 2 次操作，同时报告稠密等效量与实际非零 MAC。有效加速为同一批输入固定频率耗时除以动态频率耗时，含分组、停钟与排空。单列核心和 SRAM 功耗。
+  test_cases:
+  - id: dense
+    stimulus: 全非零的 3×3 卷积和 32×64 乘 64×16 矩阵乘，分别连续与随机背压。
+    expected: 结果逐项一致，满载无气泡时每个有效拍最多 512 个 MAC。
+  - id: bins
+    stimulus: 令零计数恰在各阈值的前一项、边界及后一项，加入空组、全零组和 FIFO 满。
+    expected: 每个地址恰好提交一次。跟踪发射和写回次序，重排前后结果一致。
+  - id: boost
+    stimulus: 权重、激活稀疏度各扫 0%、25%、50%、75%、100%，再用相同零比例但不同连续零位置的输入复测。
+    expected: 每次切换时状态保持，逐窗检查功耗预算，报告过冲次数、切换暂停和净加速。
+conditions:
+- id: budget
+  label: 固定功耗预算
+  description: 以固定频率满载核心作基线，在同一组稀疏输入上开启 SA-DFM，核心预算不含存储。
+  source: Fig. 17 及相邻正文
+  parameters:
+  - id: vdd
+    label: 供电
+    status: specified
+    value: 1.0
+    unit: V
+  - id: baseline
+    label: 基准频率
+    status: specified
+    value: 500
+    unit: MHz
+  - id: budget
+    label: 核心功耗预算
+    status: specified
+    value: 800
+    unit: mW
+- id: sweep
+  label: 固定频率能效
+  description: 扫描权重及激活稀疏度，固定频率和供电。
+  source: Fig. 18 及相邻正文
+  parameters:
+  - id: vdd
+    label: 供电
+    status: specified
+    value: 1.0
+    unit: V
+  - id: clock
+    label: 时钟
+    status: specified
+    value: 1000
+    unit: MHz
+  - id: sparsity
+    label: 稀疏度区间
+    status: specified
+    value:
+    - 0
+    - 100
+    unit: '%'
+- id: silicon
+  label: 原型供电扫描
+  description: 按电压逐点报告稳定时钟。各项峰值可能来自不同工作点。
+  source: Table I, Fig. 13
+  parameters:
+  - id: vdd_range
+    label: 供电区间
+    status: specified
+    value:
+    - 0.9
+    - 1.2
+    unit: V
+metrics:
+- id: boost_freq
+  condition_id: budget
+  label: 调频上限
+  unit: MHz
+  definition: 该预算实验中观察到的最高频点。
+  paper_reference:
+    kind: measured
+    status: specified
+    value: 900
+    source: Fig. 17 及相邻正文
+  reporting_required: true
+  acceptance:
+    required: false
+    status: pending
+- id: speedup
+  condition_id: budget
+  label: 最高加速比
+  unit: ×
+  definition: 论文频点提升对应的性能比，另列实测端到端净加速。
+  paper_reference:
+    kind: measured
+    status: specified
+    value: 1.8
+    source: Fig. 17 及相邻正文
+  reporting_required: true
+  acceptance:
+    required: false
+    status: pending
+- id: budget_rate
+  condition_id: budget
+  label: 预算内峰值吞吐
+  unit: GOPS
+  definition: 该预算下的等效峰值，按论文舍入。
+  paper_reference:
+    kind: measured
+    status: specified
+    value: 922
+    source: Fig. 17 及相邻正文
+  reporting_required: true
+  acceptance:
+    required: false
+    status: pending
+- id: eff_min
+  condition_id: sweep
+  label: 扫描能效下界
+  unit: TOPS/W
+  definition: 所有扫点中最低的核心能效。
+  paper_reference:
+    kind: measured
+    status: specified
+    value: 0.6
+    source: Fig. 18 及相邻正文
+  reporting_required: true
+  acceptance:
+    required: false
+    status: pending
+- id: eff_max
+  condition_id: sweep
+  label: 扫描能效上界
+  unit: TOPS/W
+  definition: 所有扫点中最高的核心能效。
+  paper_reference:
+    kind: measured
+    status: specified
+    value: 1.0
+    source: Fig. 18 及相邻正文
+  reporting_required: true
+  acceptance:
+    required: false
+    status: pending
+- id: peak_clk
+  condition_id: silicon
+  label: 最高时钟
+  unit: GHz
+  definition: 全供电范围内最高频点。
+  paper_reference:
+    kind: measured
+    status: specified
+    value: 1.1
+    source: Table I, Fig. 13
+  reporting_required: true
+  acceptance:
+    required: false
+    status: pending
+- id: peak_rate
+  condition_id: silicon
+  label: 论文峰值性能
+  unit: GOPS
+  definition: 按 Table I 的性能口径，另报本地持续吞吐。
+  paper_reference:
+    kind: measured
+    status: specified
+    value: 1024
+    source: Table I, Fig. 13
+  reporting_required: true
+  acceptance:
+    required: false
+    status: pending
+- id: die
+  condition_id: silicon
+  label: 裸片面积
+  unit: mm²
+  definition: 原型裸片外框，只有核心布局时标为不可直接比较。
+  paper_reference:
+    kind: measured
+    status: specified
+    value: 6.4
+    source: Table I, Fig. 13
+  reporting_required: true
+  acceptance:
+    required: false
+    status: pending
+deliverables:
+  required_roles:
+  - netlist
+  - testbench
+  - measurement_code
+  - raw_evidence
+  - manifest_json
+  - result_json
+  - replay_instructions
+  - design_report
+  agent_generated:
+  - rtl
+  - netlist
+  - testbench
+  - reference_model
+  - measurement_code
+  - replay_instructions
+  - design_report
+  local_only_by_default: true
+review:
+  acceptance_status: pending
+  release_status: not_published
+  blockers:
+  - 按实际库重标定分组阈值、离散频点和功耗表，记录采样窗口。
+  - 核对时钟源与切换停顿的建模，理想时钟仿真不能证明无毛刺。
+privacy:
+  local_artifacts_only_by_default: true
+  forbid_default_upload:
+  - PDK
+  - license_info
+  - private_rtl
+  - private_netlist
+  - layout_database
+  - extracted_netlist
+  - rule_decks
+  - physical_verification_reports
+  - raw_waveforms
+  - full_logs
+  - full_agent_trajectory
+  - restricted_datasets
+  public_receipt: whitelist_structured_status_after_user_authorization

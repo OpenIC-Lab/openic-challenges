@@ -1,0 +1,390 @@
+schema_version: '0.3'
+challenge_id: TVLSI-2018-329
+task_version: 0.2-draft
+display_id: TVLSI-329
+title: A 588-Gb/s LDPC Decoder Based on Finite-Alphabet Message Passing
+field: digital
+task_type: circuit_reproduction
+levels:
+- L1
+- L2
+- L3
+status: draft
+trial_readiness: scope_review_required
+difficulty: advanced
+source:
+  doi: 10.1109/TVLSI.2017.2766925
+  year: 2018
+  venue: TVLSI
+  original_number: '329'
+  authors:
+  - Reza Ghanaatian
+  - Alexios Balatsoukas-Stimming
+  - Thomas Christoph Müller
+  - Michael Meidlinger
+  - Gerald Matz
+  - Adam Teman
+  - Andreas Burg
+  doi_url: https://doi.org/10.1109/TVLSI.2017.2766925
+  full_text_url: null
+  full_text_status: verified_user_supplied
+  expected_pdf_pages: 12
+  verified_pdf_sha256: 9d2c01c82e37c2ec2ea149d21b7fd0f0b3372fe0a0912d51c5d1e7fe6a640d01
+  local_material_path: references/paper.pdf
+  bundled: false
+  redistribution: not_verified; do_not_host_or_redistribute
+scope:
+  target_dut: 复现 IEEE 802.3an (2048,1723) 码的五次迭代全展开译码器。用相同校验矩阵比较 LUT 有限字母表方案与定点 Min-Sum 基线，分离消息位宽、布线和节点计算的影响。
+  layout_focus: 比较分层 VN/CN 宏布局的高扇出、长连线和拥塞，提取后分别检查快时钟串行路由与慢时钟逻辑路径。记录两套实现的利用率和布线密度。
+  comparison_metric_ids:
+  - fast_clk
+  - rate
+  - latency
+  - area
+  - power
+  - energy
+  - ms_clock
+  - ms_rate
+  - ms_area
+  - ms_power
+  - lut_equal_power
+  excluded:
+  - silicon_measurement
+  - tapeout
+  requirements:
+  - 按 §III–IV、Fig. 4 固定变量节点度 6、校验节点度 32 和 flooding 调度。按迭代级实例化 VN、CN、判决单元与串并转换，归档校验矩阵的生成方式和位序。
+  - LUT 路径用 4 位信道 LLR 和 3 位边消息，信道信息每拍传两位。记录每轮查表规则、量化边界和生成脚本。基线信道和边消息均用 5 位。
+  - 分别记录快时钟与节点慢时钟，核对其中每个字的边编号和迭代号。报告误码曲线、级延迟和连续码字的发射间隔。
+environment:
+  foundry: null
+  node_nm: 28
+  process_variant: 28 nm FD-SOI CMOS
+  simulator: any_compatible_licensed_local_rtl_and_gate_simulator
+  require_legal_local_PDK: true
+  missing_or_different_process: BLOCKED for same-process PPA. Report ported or reduced designs separately.
+interfaces:
+  status: proposed_confirm_with_paper
+  ports:
+  - clk
+  - rst_n
+  - clk_slow
+  - llr_valid
+  - llr_serial
+  - llr_ready
+  - decoded_valid
+  - decoded_bits
+  - syndrome
+digital_verification:
+  reference_model: 独立实现两个量化译码器，另用浮点参考核验信道采样和符号约定。逐轮比对外信息、硬判决和校验综合。每种实现分别对应其同算法模型。
+  counting_rule: 编码吞吐 = 2048 × 快时钟频率 / 稳态帧间隔拍数。信息吞吐另乘 1723/2048。按编码吞吐折算每比特能耗。论文给出布线后结果，比较时单列与硅测的区别。
+  test_cases:
+  - id: clean
+    stimulus: 输入零码字及至少一个由校验矩阵构造的非零合法码字，使用饱和可靠 LLR。
+    expected: 五轮后输出匹配发送码字，校验子全零。
+  - id: edge
+    stimulus: 对同一帧制造单比特反号、最小值并列和量化门限前后的 LLR。
+    expected: 每条边消息与同算法模型一致，记录并列和饱和规则。
+  - id: noise
+    stimulus: 固定种子 329，BPSK 加 AWGN，在 4、4.5、5、5.5 dB 做配对扫点，再连续注入不同码字。
+    expected: 逐码字核对模型，报告 BER、FER、码字数和置信区间。零错误点报告上界。满载 LUT 路径每 3 个快时钟接收一帧。
+conditions:
+- id: lut
+  label: 有限字母表峰值
+  description: 完整五轮展开，按布线后最高快时钟及对应激励报告。
+  source: §VI, Tables III–IV, LUT-based decoder
+  parameters:
+  - id: vdd
+    label: 电源
+    status: specified
+    value: 1.0
+    unit: V
+  - id: temp
+    label: 温度
+    status: specified
+    value: 25
+    unit: degC
+  - id: corner
+    label: 工艺角
+    status: specified
+    value: typical
+  - id: iterations
+    label: 固定迭代
+    status: specified
+    value: 5
+  - id: q_ch
+    label: 信道量化
+    status: specified
+    value: 4
+    unit: bit
+  - id: q_msg
+    label: 边消息量化
+    status: specified
+    value: 3
+    unit: bit
+- id: ms
+  label: Min-Sum 基线
+  description: 相同码、迭代数和工艺，按基线自身峰频测量。
+  source: §VI, Table IV, MS decoder
+  parameters:
+  - id: vdd
+    label: 电源
+    status: specified
+    value: 1.0
+    unit: V
+  - id: temp
+    label: 温度
+    status: specified
+    value: 25
+    unit: degC
+  - id: corner
+    label: 工艺角
+    status: specified
+    value: typical
+  - id: iterations
+    label: 固定迭代
+    status: specified
+    value: 5
+  - id: q_ch
+    label: 信道量化
+    status: specified
+    value: 5
+    unit: bit
+  - id: q_msg
+    label: 边消息量化
+    status: specified
+    value: 5
+    unit: bit
+- id: equal_clock
+  label: 同频核对
+  description: 将 LUT 实现降至基线频率，保持相同码字与噪声序列。
+  source: §VI-C, Table III
+  parameters:
+  - id: vdd
+    label: 电源
+    status: specified
+    value: 1.0
+    unit: V
+  - id: temp
+    label: 温度
+    status: specified
+    value: 25
+    unit: degC
+  - id: corner
+    label: 工艺角
+    status: specified
+    value: typical
+  - id: iterations
+    label: 固定迭代
+    status: specified
+    value: 5
+  - id: q_ch
+    label: 信道量化
+    status: specified
+    value: 4
+    unit: bit
+  - id: q_msg
+    label: 边消息量化
+    status: specified
+    value: 3
+    unit: bit
+  - id: clk_f
+    label: 快时钟
+    status: specified
+    value: 662
+    unit: MHz
+metrics:
+- id: fast_clk
+  condition_id: lut
+  label: LUT 快时钟
+  unit: MHz
+  definition: 布线后的最大快时钟频率。
+  paper_reference:
+    kind: post_layout_simulation
+    status: specified
+    value: 862
+    source: §VI, Tables III–IV, LUT-based decoder
+  reporting_required: true
+  acceptance:
+    required: false
+    status: pending
+- id: rate
+  condition_id: lut
+  label: LUT 编码吞吐
+  unit: Gb/s
+  definition: 流水线充满后每秒译码的码字总比特。
+  paper_reference:
+    kind: post_layout_simulation
+    status: specified
+    value: 588
+    source: §VI, Tables III–IV, LUT-based decoder
+  reporting_required: true
+  acceptance:
+    required: false
+    status: pending
+- id: latency
+  condition_id: lut
+  label: LUT 单帧延迟
+  unit: ns
+  definition: 输入至对应判决输出的流水线延迟。
+  paper_reference:
+    kind: post_layout_simulation
+    status: specified
+    value: 69.6
+    source: §VI, Tables III–IV, LUT-based decoder
+  reporting_required: true
+  acceptance:
+    required: false
+    status: pending
+- id: area
+  condition_id: lut
+  label: LUT 核心面积
+  unit: mm²
+  definition: 完整译码器核心外框面积。
+  paper_reference:
+    kind: post_layout_simulation
+    status: specified
+    value: 16.2
+    source: §VI, Tables III–IV, LUT-based decoder
+  reporting_required: true
+  acceptance:
+    required: false
+    status: pending
+- id: power
+  condition_id: lut
+  label: LUT 峰频功耗
+  unit: mW
+  definition: 峰频下向量驱动的布线后总功耗。
+  paper_reference:
+    kind: post_layout_simulation
+    status: specified
+    value: 13350
+    source: §VI, Tables III–IV, LUT-based decoder
+  reporting_required: true
+  acceptance:
+    required: false
+    status: pending
+- id: energy
+  condition_id: lut
+  label: LUT 每比特能耗
+  unit: pJ/bit
+  definition: 峰频总功耗除以编码吞吐。
+  paper_reference:
+    kind: post_layout_simulation
+    status: specified
+    value: 22.7
+    source: §VI, Tables III–IV, LUT-based decoder
+  reporting_required: true
+  acceptance:
+    required: false
+    status: pending
+- id: ms_clock
+  condition_id: ms
+  label: 基线快时钟
+  unit: MHz
+  definition: 基线布线后最高快时钟。
+  paper_reference:
+    kind: post_layout_simulation
+    status: specified
+    value: 662
+    source: §VI, Table IV, MS decoder
+  reporting_required: true
+  acceptance:
+    required: false
+    status: pending
+- id: ms_rate
+  condition_id: ms
+  label: 基线编码吞吐
+  unit: Gb/s
+  definition: 基线每秒处理的编码比特数。
+  paper_reference:
+    kind: post_layout_simulation
+    status: specified
+    value: 271
+    source: §VI, Table IV, MS decoder
+  reporting_required: true
+  acceptance:
+    required: false
+    status: pending
+- id: ms_area
+  condition_id: ms
+  label: 基线面积
+  unit: mm²
+  definition: 基线完整核心外框面积。
+  paper_reference:
+    kind: post_layout_simulation
+    status: specified
+    value: 23.3
+    source: §VI, Table IV, MS decoder
+  reporting_required: true
+  acceptance:
+    required: false
+    status: pending
+- id: ms_power
+  condition_id: ms
+  label: 基线功耗
+  unit: mW
+  definition: 基线在最大频率下的总功耗。
+  paper_reference:
+    kind: post_layout_simulation
+    status: specified
+    value: 12248
+    source: §VI, Table IV, MS decoder
+  reporting_required: true
+  acceptance:
+    required: false
+    status: pending
+- id: lut_equal_power
+  condition_id: equal_clock
+  label: LUT 同频功耗
+  unit: mW
+  definition: LUT 在基线频率下的总功耗。
+  paper_reference:
+    kind: post_layout_simulation
+    status: specified
+    value: 10257
+    source: §VI-C, Table III
+  reporting_required: true
+  acceptance:
+    required: false
+    status: pending
+deliverables:
+  required_roles:
+  - netlist
+  - testbench
+  - measurement_code
+  - raw_evidence
+  - manifest_json
+  - result_json
+  - replay_instructions
+  - design_report
+  agent_generated:
+  - rtl
+  - netlist
+  - testbench
+  - reference_model
+  - measurement_code
+  - replay_instructions
+  - design_report
+  local_only_by_default: true
+review:
+  acceptance_status: pending
+  release_status: not_published
+  blockers:
+  - 需确认 H 矩阵位序、逐轮 LUT、量化门限和功耗激励。自建表必须说明差异。
+  - 需验证 28 nm FD-SOI 库与快慢时钟约束。缩短码长或复用迭代级仅作子实验。
+privacy:
+  local_artifacts_only_by_default: true
+  forbid_default_upload:
+  - PDK
+  - license_info
+  - private_rtl
+  - private_netlist
+  - layout_database
+  - extracted_netlist
+  - rule_decks
+  - physical_verification_reports
+  - raw_waveforms
+  - full_logs
+  - full_agent_trajectory
+  - restricted_datasets
+  public_receipt: whitelist_structured_status_after_user_authorization
