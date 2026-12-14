@@ -1,0 +1,666 @@
+schema_version: '0.3'
+challenge_id: ARXIV-2026-2612.18739
+task_version: 0.2-draft
+display_id: arXiv-2612.18739
+title: A 1.8-V Second-Order VCO ΔΣ ADC with Linear V-to-I and On-Chip Sinc³ CIC in 130-nm CMOS
+field: analog_mixed_signal
+task_type: circuit_reproduction
+levels: [L1, L2, L3]
+status: draft
+trial_readiness: ready_for_local_trial_after_source_and_environment_check
+track: planar_mature
+difficulty: expert
+source:
+  authors: [Zhishuai Zhang]
+  year: 2026
+  venue: arXiv
+  arxiv_id: 2612.18739v1
+  original_number: null
+  doi: 10.48550/arXiv.2612.18739
+  doi_url: https://doi.org/10.48550/arXiv.2612.18739
+  html_url: https://arxiv.org/html/2612.18739v1
+  full_text_url: https://arxiv.org/pdf/2612.18739v1
+  expected_pdf_pages: 10
+  verified_pdf_sha256: 005371a868b87709db7b41139b1231e2d4917880bdc3594f3402227fe257faf8
+  full_text_status: verified_download
+  local_material_path: references/paper.pdf
+  bundled: false
+  redistribution: CC BY 4.0 (paper), links only in this library
+  project_url: https://github.com/Arcadia-1/tt-vco-adc
+  project_commit: 4786d7e11f042bab5390662965914129fd9d8403
+  project_license: Apache-2.0 (see also THIRD_PARTY_NOTICES.md)
+  layout_commit: b3f02de6c7a6575a045ffb84ed7c7efb1c99e21e
+  reference_gds_sha256: 5d5f693b8a6015126134604d8cb74dcde6a09926f28a0c7f6794f406e02c93a8
+scope:
+  target_dut: 复现 sky130A 伪差分二阶连续时间闭环 VCO ΔΣ ADC 和片上双模式 Sinc³ CIC 的仿真性能及 Tiny Tapeout SKY26e 1×2 版图。
+  layout_focus: 复建镜像双通道、环振保护环、共质心 OTA、双 MIM、3:3:4 叉指电阻阵列及匹配 DAC 走线。核对去耦隔离行、下方 CIC 宏和 14 路 met4 相位线，分析寄生对失真、功耗和跨边界时序的影响。
+  comparison_metric_ids:
+  - sndr_cic_14k
+  - sndr_cic_9k
+  - hd2_14k
+  - hd3_14k
+  - hd2_9k
+  - hd3_9k
+  - pvt_sndr_cic
+  - vco_peak
+  - modulator_power
+  - pcm_power
+  - raw_power
+  - pcm_rate
+  excluded: [tapeout, silicon_measurement, host_fir, commercial_ir_em_signoff]
+  requirements:
+  - 保留双 OTA-C 积分器、辅助 OTA 线性 V-to-I、比例电流相减、主动钳位、七级环振和 ph6 硬件复位。
+  - 两级采样与 4× XOR 驱动七单元 NRZ 电阻 DAC，按每侧相邻相位字异或后的置位数取 yN − yP。
+  - 保留 64 倍抽取、15 位 PCM 与时钟门控旁路。长窗噪声失真、全芯片短窗功能、独立 AC 噪声和估算功耗分开报告。
+  - 允许复用开源工程并注明来源。L2/L3 需要本次生成的版图、提取与重跑记录，不能用已发布产物代替。L1 的版图专属项标记不适用。
+environment:
+  foundry: SkyWater
+  node_nm: 130
+  process_variant: sky130A
+  open_pdks_commit: 0536d02d875c8f67dd7cca3902ac457e62f20005
+  simulator: ngspice-47 (BSIM4, XSPICE for PVT)
+  reference_tools: [Magic 8.3.698, Netgen, KLayout, OpenROAD, OpenRCX, OpenSTA, tt-support-tools]
+  require_legal_local_PDK: true
+  missing_or_different_process: 缺少授权环境时标记受阻。其他工艺的探索单列，记录工具与模型差异。
+interfaces:
+  status: specified
+  source: Fig. 1, §§4.1, 5.5, info.yaml, src/project.v
+  top_cell: tt_um_arcadia1_vco_adc
+  ports: [VDPWR, VGND, clk, ena, rst_n, 'ua[7:0]', 'ui_in[7:0]', 'uo_out[7:0]', 'uio_in[7:0]', 'uio_out[7:0]', 'uio_oe[7:0]']
+  analog: 'ua[0] 为 VINP，ua[1] 为 VINN。ena 置高，rst_n 低有效。'
+  mode: 'ui_in[0] 只在复位有效或时钟保持低电平时更改。'
+  pcm: '模式 0，在 uio_out[7] 上升沿读取 {uio_out[6:0], uo_out[7:0]} 的 15 位补码。'
+  raw: '模式 1，uo_out[6:0] 和 uio_out[7:1] 为 P/N 采样相位，uo_out[7] 和 uio_out[0] 为未采样监视信号。'
+conditions:
+- id: tt_14k
+  label: TT 14.65 kHz
+  description: 晶体管级模拟与反馈核，排除 CIC 宏，dig=0。前仿和 C-only 后仿分别解码，保留预热段供位精确 CIC 使用。矩形窗计分，另报原始 Hann 结果。
+  source: §§2.1, 3, 5.1, Fig. 5, VERIFICATION.md §2, model/fft_metrics.py
+  parameters:
+  - &tt {id: process, label: 工艺角, status: specified, value: tt}
+  - &temp {id: temperature, label: 温度, unit: degC, status: specified, value: 27}
+  - &vdd {id: supply, label: 电源, unit: V, status: specified, value: 1.80}
+  - &fs {id: fs, label: 采样频率, unit: Hz, status: specified, value: 20000000}
+  - &bw {id: bandwidth, label: 信号带宽, unit: Hz, status: specified, value: 50000}
+  - &osr {id: osr, label: 过采样率, unit: unitless, status: specified, value: 200}
+  - &vcm {id: common_mode, label: 输入共模, unit: V, status: specified, value: 0.90}
+  - &amp {id: differential_peak, label: 差分正弦峰值, unit: V, status: specified, value: 0.30}
+  - &mux {id: source_resistance, label: 每端模拟开关源阻, unit: ohm, status: specified, value: 500}
+  - &load {id: output_load, label: 16 路输出每路负载, unit: pF, status: specified, value: 1}
+  - &step {id: tmax, label: Gear 最大步长, unit: ns, status: specified, value: 0.5}
+  - &r {id: decimation, label: CIC 抽取倍数, unit: unitless, status: specified, value: 64}
+  - &fin14 {id: fin, label: 相干输入频率, unit: Hz, status: specified, value: 14648.4375}
+  - &n14 {id: n_fft, label: 稳态原始点数, unit: samples, status: specified, value: 4096}
+  - &k14 {id: bins, label: 相干周期数, unit: cycles, status: specified, value: 3}
+  - &warmup {id: cic_warmup, label: 原始流预热长度与抽取初相, status: pending}
+  notes: 按论文 §3 补入每端源阻，直驱单列。移去 CIC 后需核实采样节点与输出负载连接。CIC 用 64 点 PCM，50 kHz 内保留 10 个非直流频点。
+- id: tt_9k
+  label: TT 9.77 kHz
+  description: 与 tt_14k 相同的全 BSIM4 反馈，改为单周期相干采样。矩形窗，CIC 输出取 32 点，50 kHz 内保留 5 个非直流频点。
+  source: §5.1, Fig. 5, VERIFICATION.md §2
+  parameters:
+  - *tt
+  - *temp
+  - *vdd
+  - *fs
+  - *bw
+  - *osr
+  - *vcm
+  - *amp
+  - *mux
+  - *load
+  - *step
+  - *r
+  - {id: fin, label: 相干输入频率, unit: Hz, status: specified, value: 9765.625}
+  - {id: n_fft, label: 稳态原始点数, unit: samples, status: specified, value: 2048}
+  - {id: bins, label: 相干周期数, unit: cycles, status: specified, value: 1}
+  - *warmup
+- id: pvt
+  label: 八角 PVT
+  description: 模拟核加 XSPICE 反馈，dig=1。逐角报告锁定频率、原始 Hann 和 CIC 矩形窗 SNDR，保留数字门替换证据，不能据此计算实际数字功耗或替代标称失真测试。
+  source: §5.2, Fig. 5, VERIFICATION.md §3.1, report/data/v3/v3_summary.json (corners)
+  parameters:
+  - &corners
+    id: corners
+    label: 工艺角、温度 (°C)、电源 (V)
+    status: specified
+    value:
+    - [tt, 27, 1.80]
+    - [ff, -20, 1.80]
+    - [ss, 85, 1.80]
+    - [sf, 27, 1.80]
+    - [fs, 27, 1.80]
+    - [fs_ll, 27, 1.80]
+    - [ss, 85, 1.62]
+    - [ff, -20, 1.98]
+  - *fs
+  - *bw
+  - *osr
+  - {id: common_mode, label: 共模随供电变化, status: specified, value: VDD/2}
+  - *amp
+  - *mux
+  - *load
+  - *step
+  - *r
+  - *fin14
+  - *n14
+  - *k14
+  - *warmup
+  notes: 按上列顺序，作者 CIC SNDR 分别为 77.7、76.6、80.0、76.7、76.7、80.0、76.5、74.3 dB。此处 tt 与全 BSIM4 的 tt 分开比较。
+- id: ac
+  label: 双环稳定性与输入噪声
+  description: 关闭 KLU，按八角做辅助环路和带实际负载主 OTA 的 AC 分析。独立积分三个噪声角的 BSIM4 与电阻热噪声，折算到差分输入。
+  source: §3, Fig. 3, scripts/run_analog_signoff.py, report/data/v3/v3_ac_noise.json
+  parameters:
+  - *corners
+  - {id: noise_corners, label: 噪声角, status: specified, value: [tt_27_1v80, ff_m20_1v98, ss_85_1v62]}
+  - {id: lower_frequency, label: 噪声积分下限, unit: Hz, status: specified, value: 100}
+  - *bw
+  - {id: full_scale_peak, label: 标称满量程差分峰值, unit: V, status: specified, value: 0.604}
+- id: stress
+  label: 无复位启动与过载
+  description: 每角做两次测试。保持 rst_n 高且控制电压初值为 VDD 启动，另一次输入满轨过载后撤除。逐例记录两侧峰值、回锁频率及恢复时间。
+  source: §§2.4, 5.3, Fig. 6a, VERIFICATION.md §3.2
+  parameters:
+  - *fs
+  - {id: corners, label: '工艺角、温度 (°C)、电源 (V)', status: specified, value: [[fs_ll, 27, 1.98], [ss_ll, 85, 1.62]]}
+  - {id: overload, label: 满轨过载时长, unit: us, status: specified, value: 12}
+  - {id: alias_limit, label: 频率严格上界, unit: MHz, status: specified, value: 15}
+  notes: 论文 §5.3 低压工艺角简写为 ss，作者验证表标为 ss_ll。记录实际模型库 section，核对映射，无法对应时单列。
+- id: full_chip
+  label: 全芯片双模式
+  description: 用含 CIC 的完整 DUT 分别验证 PCM 和旁路输出，核对位序、时钟门控、数据有效沿及平均电源电流。保留复位及整帧记录。
+  source: §§4.1, 5.3, Fig. 6b–c, info.yaml, test/verify_cic.py
+  parameters:
+  - *tt
+  - *temp
+  - *vdd
+  - *fs
+  - *load
+  - *r
+  - {id: mode_raw, label: 模式选择, status: specified, value: [0, 1]}
+  - {id: pcm_bits, label: 带符号 PCM 位宽, unit: bit, status: specified, value: 15}
+  - {id: live_window, label: 作者功能仿真约时长, unit: us, status: specified, value: 20}
+  notes: 作者短窗功能例使用 9395 管旧版。用本次终版复验，报告功耗积分区间及负载，区分直接仿真与作者估算。
+- id: physical
+  label: SKY26e 终版版图
+  description: L2/L3 从同一版顶层生成两套扁平 PEX，复核 GDS 与作者版本的几何和连接差异。L3 另要求顶层及宏完整 DRC。独立执行 Tiny Tapeout 预检。
+  source: §4.2, Fig. 4, Table 1, layout/flow.sh, layout/extract.tcl
+  parameters:
+  - {id: tile, label: 模拟 tile, status: specified, value: 1x2}
+  - {id: top_routing, label: 顶层布线, status: specified, value: [met1, met2, met3, met4]}
+  - {id: macro_routing, label: CIC 布线, status: specified, value: [met1, met2, met3]}
+  - {id: extraction, label: 纯电容扁平提取, status: specified, value: [pexc_core, pexc]}
+  - {id: cthresh, label: 寄生电容提取阈值, unit: fF, status: specified, value: 0.01}
+  notes: CIC 宏边界以作者 DEF 的 122.36 × 70.72 µm 为重建参照，论文 §4.2 标注 122.7 × 71.2 µm，单列尺寸差异。
+- id: timing
+  label: 数字宏与模拟到 CIC 边界
+  description: L2/L3 逐角报告 OpenRCX/OpenSTA 的宏内及联合 setup/hold，另以全芯片 BSIM4 PEX 检查实际翻转沿时差。
+  source: §4.2, digital/macro/run_all_sta.sh, digital/macro/pex_hold_report.txt
+  parameters:
+  - *fs
+  - {id: corners, label: '时序角、温度 (°C)、电源 (V)', status: specified, value: [[ff, -40, 1.95], [tt, 25, 1.80], [ss, 100, 1.60]]}
+  - {id: hold_duration, label: 边界瞬态时长, unit: ns, status: specified, value: 800}
+  - {id: input_offset, label: 瞬态每端相对共模的偏移幅值, unit: V, status: specified, value: 0.20}
+  - {id: reset_release, label: 瞬态复位释放时刻, unit: ns, status: specified, value: 56}
+  notes: ff 边界标称 hold 为 +0.023 ns，保守 PDK 规则加 100 ps 不确定度时为 −0.077 ns，须披露规则和约束。
+metrics:
+- id: sndr_cic_14k
+  condition_id: tt_14k
+  label: CIC SNDR · 14.65 kHz
+  unit: dB
+  definition: 全 BSIM4 核心输出经位精确 CIC 后，按矩形窗算 0–50 kHz SNDR，不含独立噪声积分。
+  paper_reference:
+    kind: post_layout_simulated
+    source: §5.1, Fig. 5, v3_summary.json (v3b_bsim4_14k)
+    status: specified
+    value: 77.2
+  reporting_required: true
+  acceptance: {status: pending, required: false}
+- id: hd2_14k
+  condition_id: tt_14k
+  label: CIC HD2 · 14.65 kHz
+  unit: dBc
+  definition: 同一 PCM 频谱中二次谐波相对基波的功率比。
+  paper_reference:
+    kind: post_layout_simulated
+    source: §5.1, Fig. 5, v3_summary.json (v3b_bsim4_14k)
+    status: specified
+    value: -89.6
+  reporting_required: true
+  acceptance: {status: pending, required: false}
+- id: hd3_14k
+  condition_id: tt_14k
+  label: CIC HD3 · 14.65 kHz
+  unit: dBc
+  definition: 同一 PCM 频谱中三次谐波相对基波的功率比。
+  paper_reference:
+    kind: post_layout_simulated
+    source: §5.1, Fig. 5, v3_summary.json (v3b_bsim4_14k)
+    status: specified
+    value: -79.3
+  reporting_required: true
+  acceptance: {status: pending, required: false}
+- id: sndr_raw_14k
+  condition_id: tt_14k
+  label: 原始 SNDR · 14.65 kHz
+  unit: dB
+  definition: 未抽取的 yN − yP，矩形窗，排除直流和基波后带内其余功率计入分母。
+  paper_reference:
+    kind: post_layout_simulated
+    source: §5.1, Fig. 5, v3_summary.json (v3b_bsim4_14k)
+    status: specified
+    value: 76.7
+  reporting_required: true
+  acceptance: {status: pending, required: false}
+- id: sndr_hann_14k
+  condition_id: tt_14k
+  label: 原始 Hann SNDR · 14.65 kHz
+  unit: dB
+  definition: 同一原始差分序列用 hann3 窗复核，基波取相邻三个频点。
+  paper_reference:
+    kind: post_layout_simulated
+    source: §5.1, Fig. 5, v3_summary.json (v3b_bsim4_14k)
+    status: specified
+    value: 75.2
+  reporting_required: true
+  acceptance: {status: pending, required: false}
+- id: sndr_combined_14k
+  condition_id: tt_14k
+  label: 合成 SNDR · 14.65 kHz
+  unit: dB
+  definition: 以本次 tt 输入噪声折算 SNRn，合成值为 −10 log10(10^(−SNDR_CIC/10) + 10^(−SNRn/10))。
+  paper_reference:
+    kind: derived
+    source: §5.4, Table 1, model/fft_metrics.py (compute_fom)
+    status: specified
+    value: 75
+  reporting_required: true
+  acceptance: {status: pending, required: false}
+- id: sndr_cic_9k
+  condition_id: tt_9k
+  label: CIC SNDR · 9.77 kHz
+  unit: dB
+  definition: 全 BSIM4 核心输出经位精确 CIC 后，按矩形窗算 0–50 kHz SNDR，不含独立噪声积分。
+  paper_reference:
+    kind: post_layout_simulated
+    source: §5.1, Fig. 5, v3_summary.json (v3b_bsim4_9k)
+    status: specified
+    value: 79.5
+  reporting_required: true
+  acceptance: {status: pending, required: false}
+- id: hd2_9k
+  condition_id: tt_9k
+  label: CIC HD2 · 9.77 kHz
+  unit: dBc
+  definition: 同一 PCM 频谱中二次谐波相对基波的功率比。
+  paper_reference:
+    kind: post_layout_simulated
+    source: §5.1, Fig. 5, v3_summary.json (v3b_bsim4_9k)
+    status: specified
+    value: -93.9
+  reporting_required: true
+  acceptance: {status: pending, required: false}
+- id: hd3_9k
+  condition_id: tt_9k
+  label: CIC HD3 · 9.77 kHz
+  unit: dBc
+  definition: 同一 PCM 频谱中三次谐波相对基波的功率比。
+  paper_reference:
+    kind: post_layout_simulated
+    source: §5.1, Fig. 5, v3_summary.json (v3b_bsim4_9k)
+    status: specified
+    value: -82
+  reporting_required: true
+  acceptance: {status: pending, required: false}
+- id: sndr_raw_9k
+  condition_id: tt_9k
+  label: 原始 SNDR · 9.77 kHz
+  unit: dB
+  definition: 未抽取的 yN − yP，矩形窗，排除直流和基波后带内其余功率计入分母。
+  paper_reference:
+    kind: post_layout_simulated
+    source: §5.1, Fig. 5, v3_summary.json (v3b_bsim4_9k)
+    status: specified
+    value: 69.3
+  reporting_required: true
+  acceptance: {status: pending, required: false}
+- id: sndr_combined_9k
+  condition_id: tt_9k
+  label: 合成 SNDR · 9.77 kHz
+  unit: dB
+  definition: 以本次 tt 输入噪声折算 SNRn，合成值为 −10 log10(10^(−SNDR_CIC/10) + 10^(−SNRn/10))。
+  paper_reference:
+    kind: derived
+    source: §5.4, Table 1, model/fft_metrics.py (compute_fom)
+    status: specified
+    value: 76.2
+  reporting_required: true
+  acceptance: {status: pending, required: false}
+- id: modulator_power
+  condition_id: tt_14k
+  label: 调制器功耗
+  unit: uW
+  definition: 标称 14.65 kHz 全 BSIM4 核的供电电压乘平均电流，包括采样和 XOR 反馈，不含 CIC 与外部输出驱动预算。
+  paper_reference:
+    kind: post_layout_simulated
+    source: §5.3, Fig. 6c, VERIFICATION.md §4
+    status: specified
+    value: 301.1
+  reporting_required: true
+  acceptance: {status: pending, required: false}
+- id: schreier_adc
+  condition_id: tt_9k
+  label: 调制器 Schreier FoM
+  unit: dB
+  definition: 按作者跨频点口径，用未取整的 9.77 kHz 合成 SNDR 加 10 log10(50000/P)，P 取 14.65 kHz 调制器功耗，单位 W。
+  paper_reference:
+    kind: derived
+    source: §5.4, Eq. (3), Table 1, VERIFICATION.md §4
+    status: specified
+    value: 158.4
+  reporting_required: true
+  acceptance: {status: pending, required: false}
+- id: walden_adc
+  condition_id: tt_9k
+  label: 调制器 Walden FoM
+  unit: fJ/step
+  definition: 取相同功耗与合成 SNDR，ENOB = (SNDR − 1.7609)/6.0206，FoM = P/(2 × 50000 × 2^ENOB) 并换算为 fJ。
+  paper_reference:
+    kind: derived
+    source: §5.4, Eq. (3), Table 1, VERIFICATION.md §4
+    status: specified
+    value: 570
+  reporting_required: true
+  acceptance: {status: pending, required: false}
+- id: pvt_sndr_cic
+  condition_id: pvt
+  label: 八角 CIC SNDR 范围
+  unit: dB
+  definition: 逐角报告 CIC 矩形窗 SNDR，再取最小值和最大值。范围描述作者数据，不限制更高结果。
+  paper_reference:
+    kind: post_layout_mixed_simulation
+    source: §5.2, Fig. 5b, VERIFICATION.md §3.1
+    status: specified
+    value: [74.3, 80]
+  reporting_required: true
+  acceptance: {status: pending, required: false}
+- id: pvt_sndr_raw
+  condition_id: pvt
+  label: 八角原始 Hann SNDR 范围
+  unit: dB
+  definition: 逐角记录原始差分输出的 hann3 SNDR，汇总两端值。
+  paper_reference:
+    kind: post_layout_mixed_simulation
+    source: §5.2, Fig. 5b, VERIFICATION.md §3.1
+    status: specified
+    value: [72.6, 77]
+  reporting_required: true
+  acceptance: {status: pending, required: false}
+- id: vco_lock
+  condition_id: pvt
+  label: 稳态环振中心频率
+  unit: MHz
+  definition: 逐角记录两侧环振的稳态平均频率及锁定情况，参考中心为采样频率的四分之一。
+  paper_reference:
+    kind: post_layout_mixed_simulation
+    source: §5.2, Fig. 5b, VERIFICATION.md §3.1
+    status: specified
+    value: 5
+  reporting_required: true
+  acceptance: {status: pending, required: false}
+- id: aux_pm
+  condition_id: ac
+  label: 辅助环路相位裕度
+  unit: deg
+  definition: tt 下 V-to-I 辅助环路单位增益处的相位裕度，逐角记录并对照八角 56.5–60.8°。
+  paper_reference:
+    kind: ac_simulated
+    source: §3.1, Fig. 3a, Table 1
+    status: specified
+    value: 58.5
+  reporting_required: true
+  acceptance: {status: pending, required: false}
+- id: main_pm
+  condition_id: ac
+  label: 主 OTA 相位裕度
+  unit: deg
+  definition: tt 下含 2.02 pF 积分电容、分压和钳位负载的主 OTA 相位裕度，逐角对照 76.1–78.1°。
+  paper_reference:
+    kind: ac_simulated
+    source: §3.1, Fig. 3a, Table 1
+    status: specified
+    value: 77.2
+  reporting_required: true
+  acceptance: {status: pending, required: false}
+- id: input_noise
+  condition_id: ac
+  label: 差分输入等效噪声
+  unit: µV RMS
+  definition: tt 下积分 100 Hz–50 kHz 差分输入噪声功率谱密度并开方。另报两个极端角，作者范围 21.1–28.2 µV RMS。
+  paper_reference:
+    kind: noise_analysis
+    source: §3.2, Eq. (2), Fig. 3b, Table 1
+    status: specified
+    value: 23.9
+  reporting_required: true
+  acceptance: {status: pending, required: false}
+- id: noise_snr
+  condition_id: ac
+  label: 噪声受限 SNR
+  unit: dB
+  definition: tt 下按 0.30 V 差分正弦峰值折算有效值，除以输入等效噪声有效值后取 20 log10。
+  paper_reference:
+    kind: noise_analysis
+    source: §3.2, Eq. (2), Fig. 3b, Table 1
+    status: specified
+    value: 79
+  reporting_required: true
+  acceptance: {status: pending, required: false}
+- id: dynamic_range
+  condition_id: ac
+  label: 标称动态范围
+  unit: dB
+  definition: tt 下以标称满量程正弦有效值相对输入噪声计算，不与最大稳定输入下的线性动态范围混用。
+  paper_reference:
+    kind: noise_analysis
+    source: §3.2, Eq. (2), Fig. 3b, Table 1
+    status: specified
+    value: 85
+  reporting_required: true
+  acceptance: {status: pending, required: false}
+- id: vco_peak
+  condition_id: stress
+  label: 压力测试最高环振频率
+  unit: MHz
+  definition: 取四个场景两侧瞬时环振频率的最大值，比较 0.75 fs 的混叠锁死边界。
+  paper_reference:
+    kind: post_layout_simulated
+    source: §§2.4, 5.3, Fig. 6a, VERIFICATION.md §3.2
+    status: specified
+    value: 14.68
+  reporting_required: true
+  acceptance: {status: provisional, required: false, op: '<', value: 15}
+- id: recovery_count
+  condition_id: stress
+  label: 自行恢复的场景数
+  unit: cases
+  definition: 四种场景中未越过频率上界且无人工复位回锁约 5 MHz 的数量，报告频率轨迹和恢复判据。
+  paper_reference:
+    kind: post_layout_simulated
+    source: §§2.4, 5.3, Fig. 6a, VERIFICATION.md §3.2
+    status: specified
+    value: 4
+  reporting_required: true
+  acceptance: {status: provisional, required: false, op: '==', value: 4}
+- id: pcm_rate
+  condition_id: full_chip
+  label: PCM 采样率
+  unit: kS/s
+  definition: 模式 0 下按相邻 DRDY 上升沿间隔计算，检查 50% 占空比与输出码序。
+  paper_reference:
+    kind: functional_simulation
+    source: §§4.1, 5.3, Fig. 6b, info.yaml
+    status: specified
+    value: 312.5
+  reporting_required: true
+  acceptance: {status: pending, required: false}
+- id: raw_phase_count
+  condition_id: full_chip
+  label: 旁路采样相位数
+  unit: bits
+  definition: 模式 1 时检查 P/N 各七路采样相位、两路独立监视信号及 CIC 时钟停止情况，监视信号不计入位数。
+  paper_reference:
+    kind: functional_simulation
+    source: §§4.1, 5.3, Fig. 6b, info.yaml
+    status: specified
+    value: 14
+  reporting_required: true
+  acceptance: {status: pending, required: false}
+- id: pcm_power
+  condition_id: full_chip
+  label: 全芯片功耗估算 · PCM
+  unit: uW
+  definition: 含 CIC 和 16 路 1 pF 负载。作者按旧版全芯片电流加驱动增量估算，与本次直接仿真分列。
+  paper_reference:
+    kind: estimated
+    source: §5.3, Fig. 6c, v3_ac_noise.json (power_dc)
+    status: specified
+    value: 484.2
+  reporting_required: true
+  acceptance: {status: pending, required: false}
+- id: raw_power
+  condition_id: full_chip
+  label: 全芯片功耗估算 · 旁路
+  unit: uW
+  definition: 相同负载下 CIC 停钟，20 MHz 原始输出。与 PCM 功耗相减并对照作者节省的 97.2 µW。
+  paper_reference:
+    kind: estimated
+    source: §5.3, Fig. 6c, v3_ac_noise.json (power_dc)
+    status: specified
+    value: 581.4
+  reporting_required: true
+  acceptance: {status: pending, required: false}
+- id: tile_width
+  condition_id: physical
+  label: 顶层宽度
+  unit: µm
+  definition: 由生成的顶层 LEF 和 GDS 边界核对 SKY26e 1×2 tile 宽度。
+  paper_reference:
+    kind: layout
+    source: §4.2, Fig. 4, Table 1, top LEF
+    status: specified
+    value: 161
+  reporting_required: true
+  acceptance: {status: pending, required: false}
+- id: tile_height
+  condition_id: physical
+  label: 顶层高度
+  unit: µm
+  definition: 从同一版图和 LEF 核对 tile 高度，并检查引脚及 met5 禁用要求。
+  paper_reference:
+    kind: layout
+    source: §4.2, Fig. 4, Table 1, top LEF
+    status: specified
+    value: 225.76
+  reporting_required: true
+  acceptance: {status: pending, required: false}
+- id: lvs_match
+  condition_id: physical
+  label: LVS 唯一匹配
+  unit: unitless
+  definition: 顶层与参考电路唯一匹配，全部 53 个引脚一致，属性错误数为零，含两侧硬件复位。
+  paper_reference:
+    kind: physical_verification
+    source: §4.2, Table 1, verify/reports/, digital/macro/drc3.rpt
+    status: specified
+    value: true
+  reporting_required: true
+  acceptance: {status: provisional, required: false, op: '==', value: true}
+- id: drc_top
+  condition_id: physical
+  label: 顶层 DRC 违规数
+  unit: errors
+  definition: 合并顶层完整 drc(full) 检查正常结束，全部适用规则无跳过、无豁免。
+  paper_reference:
+    kind: physical_verification
+    source: §4.2, Table 1, verify/reports/, digital/macro/drc3.rpt
+    status: specified
+    value: 0
+  reporting_required: true
+  acceptance: {status: provisional, required: false, op: '==', value: 0}
+- id: drc_cic
+  condition_id: physical
+  label: CIC 宏 DRC 违规数
+  unit: errors
+  definition: 从同一合并 GDS 选取 vco_cic_decim 执行完整检查，无跳过或豁免。
+  paper_reference:
+    kind: physical_verification
+    source: §4.2, Table 1, verify/reports/, digital/macro/drc3.rpt
+    status: specified
+    value: 0
+  reporting_required: true
+  acceptance: {status: provisional, required: false, op: '==', value: 0}
+- id: precheck_pass
+  condition_id: physical
+  label: Tiny Tapeout 预检通过项
+  unit: checks
+  definition: 记录 SKY26e 的 16 项预检逐项结果与工具版本，包含引脚、边界、层和 KLayout 检查。
+  paper_reference:
+    kind: physical_verification
+    source: §4.2, Table 1, verify/reports/, digital/macro/drc3.rpt
+    status: specified
+    value: 16
+  reporting_required: true
+  acceptance: {status: provisional, required: false, op: '==', value: 16}
+- id: setup_top
+  condition_id: timing
+  label: 联合 setup 裕量
+  unit: ns
+  definition: 记录三角宏内和顶层联合 setup/hold，取 ss 顶层加宏的 setup 裕量对照。
+  paper_reference:
+    kind: static_timing
+    source: §4.2, digital/macro/sta_top_report.txt
+    status: specified
+    value: 23.9
+  reporting_required: true
+  acceptance: {status: pending, required: false}
+- id: boundary_hold
+  condition_id: timing
+  label: 全芯片边界最小翻转时差
+  unit: ps
+  definition: 按端点翻转测 tD − tCLK。三角最小值在 ff，tt 与 ss 参考分别为 +534.3 和 +1124.0 ps，与 STA 裕量分列。
+  paper_reference:
+    kind: post_layout_simulated
+    source: §4.2, digital/macro/pex_hold_report.txt
+    status: specified
+    value: 199.9
+  reporting_required: true
+  acceptance: {status: pending, required: false}
+deliverables:
+  required_roles: [netlist, testbench, measurement_code, raw_evidence, manifest_json, result_json, replay_instructions, design_report]
+  agent_generated: [netlist, testbench, measurement_code, replay_instructions, design_report]
+  local_only_by_default: true
+review:
+  acceptance_status: pending
+  release_status: not_published
+  blockers:
+  - 发布数据未包含完整 CIC 预热流。须记录仿真起止、复位时序、抽取相位与 FFT 窗位置，复核允许偏差。
+  - 核对论文 500 Ω 输入源阻与脚本直驱、无 CIC 核心的节点连接、行为门实际替换范围及低压压力角模型。
+  - 作者全芯片功耗为估算，短窗功能示例和终版版图版本不同，分别记录复现依据。
+  - 形状差异与性能偏差尚无统一容差。逐项报告偏差和不可比原因，分级 DRC 要求按 LEVELS.md 执行。
+privacy:
+  local_artifacts_only_by_default: true
+  forbid_default_upload:
+  - PDK
+  - license_info
+  - private_netlist
+  - layout_database
+  - extracted_netlist
+  - rule_decks
+  - physical_verification_reports
+  - raw_waveforms
+  - full_logs
+  - full_agent_trajectory
+  public_receipt: whitelist_structured_status_after_user_authorization
+  verification_level: L0/L1 local protocol evidence only; independent verification separate
