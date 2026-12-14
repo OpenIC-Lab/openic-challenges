@@ -1,10 +1,11 @@
 # 射频 · RF
 
-OpenIC Challenge Library 的射频方向，目前收录 1 道赛题：
+OpenIC Challenge Library 的射频方向，目前收录 2 道赛题：
 
 - [JSSC-2026-4097：双频 RF 能量采集系统](JSSC-2026-4097/0.2-draft/TASK.md)，包含 433 / 900 MHz RF–DC 整流、协作 DC–DC 与 MPPT。
+- [TCAS-I-2022-9862：32–40 GHz 7-bit 双向无源移相器](TCAS-I-2022-9862/0.2-draft/TASK.md)，包含变压器型正交发生器、级间匹配与无源矢量调制器。
 
-后续可扩展射频收发前端、低噪声放大器、功率放大器、混频器与频率合成等挑战。
+后续可扩展射频收发前端、低噪声放大器、功率放大器、混频器、频率合成与相控阵前端等挑战。
 
 - 目录结构：`<challenge_id>/<task_version>/TASK.md` 与同目录的 `spec.yaml`。
 - 规格中的方向字段：`field: rf`。
