@@ -1,0 +1,651 @@
+schema_version: '0.3'
+challenge_id: TCAS-I-2022-9862
+task_version: 0.2-draft
+display_id: TCAS-I-9862
+title: A 32–40 GHz 7-bit Bi-Directional Phase Shifter With 0.36 dB/1.6° RMS Magnitude/Phase Errors for Phased Array Systems
+field: rf
+task_type: circuit_reproduction
+levels: [L1, L2, L3]
+status: draft
+trial_readiness: ready_for_local_trial_after_source_and_environment_check
+difficulty: expert
+source:
+  doi: 10.1109/tcsi.2022.3188157
+  year: 2022
+  venue: TCAS-I
+  original_number: '9862'
+  doi_url: https://doi.org/10.1109/tcsi.2022.3188157
+  full_text_url: https://research.tue.nl/p/file/document/218423514/A_3240_GHz_7_bit_Bi_Directional_Phase_Shifter_With_0.36_dB_1.6_RMS_Magnitude_Phase_Errors_for_Phased_Array_Systems.pdf
+  expected_pdf_pages: 14
+  verified_pdf_sha256: fa690cee0fc6f5d829ea6f1669bb2c08c5164abcaa57c22703c7223297bd3671
+  full_text_status: verified_download
+  local_material_path: references/paper.pdf
+  bundled: false
+  redistribution: not_verified; do_not_host_or_redistribute
+scope:
+  target_dut: 复现 32–40 GHz 7-bit 双向无源矢量合成移相器，包含输入/输出 balun、变压器型混合正交发生器（HQG）、级间匹配网络、两路 6-bit X 型无源矢量调制器（PVM）与功率合成器。
+  layout_focus: 检查输入/输出 balun、垂直耦合变压器 HQG、级间匹配与合成器的对称性、厚金属寄生、地回流及 12-bit 控制线耦合；逐状态比较正/反向相位与幅度误差。
+  comparison_metric_ids: [rms_phase_error, rms_magnitude_error, insertion_loss, input_p1db, bandwidth_3db]
+  excluded:
+  - schematic_rendering
+  - silicon_measurement
+  - tapeout
+  requirements:
+  - 保留单端输入/输出、差分核心、两路 6-bit X 型衰减器、12-bit 控制字与 128 状态映射。
+  - 无源、零 DC 功耗；不得用有源 VGA 或有源移相器替代。
+  - 外部 50 Ω 端口、控制码与去嵌参考面必须固定并在报告中声明。
+environment:
+  foundry: null
+  node_nm: 65
+  process_variant: 65 nm CMOS；论文未指明 foundry 或 PDK 变体；本地 TSMC 65 nm 为独立声明
+  simulator: any_compatible_licensed_local_simulator
+  require_legal_local_PDK: true
+  missing_or_different_process: BLOCKED or separate explicitly labeled exploration; never claim same-process reproduction
+interfaces:
+  status: proposed_confirm_with_paper
+  ports:
+  - RF_IN
+  - RF_OUT
+  - 'CTRL_I[5:0]'
+  - 'CTRL_Q[5:0]'
+  - VSS
+conditions:
+- id: nominal
+  description: 32–40 GHz 小信号 S 参数与 128 状态相位扫描；正/反向共用同一组控制字，外部 50 Ω 端口。
+  source: pp.4007–4010, Sec. VI, Figs.15–24
+  label: nominal 32–40 GHz
+  parameters:
+  - id: frequency_Hz
+    label: frequency
+    status: specified
+    unit: Hz
+    value:
+    - 32000000000
+    - 34000000000
+    - 36000000000
+    - 38000000000
+    - 40000000000
+  - id: port_impedance_ohm
+    label: port impedance
+    status: specified
+    unit: ohm
+    value: 50
+  - id: control_bits
+    label: control bits
+    status: specified
+    value: 12
+  - id: raw_states
+    label: raw states
+    status: specified
+    value: 4096
+  - id: selected_states
+    label: selected states
+    status: specified
+    value: 128
+  - id: input_power_dBm
+    label: small-signal input power
+    status: pending
+    unit: dBm
+  - id: temperature_C
+    label: temperature
+    status: pending
+    unit: °C
+  - id: calibration
+    label: calibration and de-embedding
+    status: pending
+  notes: 正文未给出小信号 S 参数测试功率、温度与校准/去嵌方法；验收前必须冻结。
+- id: band_edge
+  description: 3 dB 带宽上下边频与带边相位/幅度误差。
+  source: p.4008, Fig.16; p.4009, Fig.21
+  label: 3 dB band edge
+  parameters:
+  - id: frequency_Hz
+    label: frequency
+    status: specified
+    unit: Hz
+    value:
+    - 30200000000
+    - 42700000000
+  - id: control_word
+    label: control word
+    status: specified
+    value: '111111011111'
+  - id: port_impedance_ohm
+    label: port impedance
+    status: specified
+    unit: ohm
+    value: 50
+  notes: 3 dB 带宽 30.2–42.7 GHz；32–40 GHz 为标称指标区间。
+- id: reverse
+  description: 反向传播，使用与正向相同的控制字；比较 S12 与 S21 的相位/幅度。
+  source: p.4010, Fig.23
+  label: reverse mode
+  parameters:
+  - id: frequency_Hz
+    label: frequency
+    status: specified
+    unit: Hz
+    value:
+    - 32000000000
+    - 34000000000
+    - 36000000000
+    - 38000000000
+    - 40000000000
+  - id: control_bits
+    label: control bits
+    status: specified
+    value: 12
+  - id: control_words
+    label: control words
+    status: specified
+    value: same as forward
+  - id: port_impedance_ohm
+    label: port impedance
+    status: specified
+    unit: ohm
+    value: 50
+  notes: 论文用同一组控制字测量反向模式，S21/S12 幅度与相位响应几乎重合。
+- id: p1db
+  description: 在控制字 111111011111 下扫描输入功率，测输入 1 dB 压缩点。
+  source: p.4010, Fig.25
+  label: input P1dB
+  parameters:
+  - id: control_word
+    label: control word
+    status: specified
+    value: '111111011111'
+  - id: frequency_Hz
+    label: frequency
+    status: specified
+    unit: Hz
+    value:
+    - 30200000000
+    - 42700000000
+  - id: port_impedance_ohm
+    label: port impedance
+    status: specified
+    unit: ohm
+    value: 50
+  - id: input_power_sweep
+    label: input power sweep
+    status: pending
+  notes: P1dB 为输入参考；扫描范围与判据需从全文/测试脚本冻结。
+- id: state_mapping
+  description: 从 4096 个 12-bit 原始状态中选取 128 个 7-bit 状态的首次上电表征与 PVT 固定映射。
+  source: pp.4007–4009, Fig.18
+  label: 128-state mapping
+  parameters:
+  - id: raw_states
+    label: raw states
+    status: specified
+    value: 4096
+  - id: selected_states
+    label: selected states
+    status: specified
+    value: 128
+  - id: selection_frequency_Hz
+    label: selection frequency
+    status: specified
+    unit: Hz
+    value: 36000000000
+  - id: pvt_control
+    label: PVT control
+    status: specified
+    value: fixed after first characterization; RAM mapping
+  notes: 映射算法与 PVT 控制位是复现的一部分；不能只按理想 7-bit 相位直接给码。
+- id: monte_carlo
+  description: 36 GHz、控制字 111111011111、含工艺角与失配的 20,000 次蒙特卡洛。
+  source: p.4007, Sec. V
+  label: Monte Carlo
+  parameters:
+  - id: frequency_Hz
+    label: frequency
+    status: specified
+    unit: Hz
+    value: 36000000000
+  - id: control_word
+    label: control word
+    status: specified
+    value: '111111011111'
+  - id: samples
+    label: samples
+    status: specified
+    value: 20000
+  - id: corners
+    label: corners
+    status: specified
+    value: process corners + mismatch
+  notes: 报告 68% 区间；仿真标准差 0.67 dB / 0.96°。
+- id: em_sim
+  description: HQG、级间匹配、balun 与合成器的 EM 提取与电路联合仿真。
+  source: pp.4003–4007, Secs. III–V
+  label: EM co-simulation
+  parameters:
+  - id: em_tool
+    label: EM tool
+    status: pending
+  - id: stackup
+    label: stackup
+    status: pending
+  - id: metal_thickness
+    label: metal thickness
+    status: pending
+  - id: port_setup
+    label: port setup
+    status: pending
+  notes: 论文未完整给出 EM 设置；L1/L2 必须记录本地设置，不能直接套用论文数值。
+metrics:
+- id: phase_range
+  condition_id: nominal
+  unit: °
+  definition: 7-bit 控制下可覆盖的相位范围，按 128 个选中状态的首尾相位差计算。
+  paper_reference:
+    kind: silicon_measured
+    value: 360
+    source: p.4009, Fig.20
+    status: specified
+  acceptance_recommendation:
+    status: review_required
+    required: false
+    rationale: 论文值对应特定 65 nm 实现、EM 设置与测试边界；未冻结同工况与验收规则前不设自动通过阈值。
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: phase range
+- id: phase_step
+  condition_id: nominal
+  unit: °
+  definition: 相邻选中状态的平均相位步进；理想值为 360/128。
+  paper_reference:
+    kind: silicon_measured
+    value: 2.8
+    source: p.4009, Fig.20
+    notes: 360/128 = 2.8125°，论文取 2.8°。
+    status: specified
+  acceptance_recommendation:
+    status: review_required
+    required: false
+    rationale: 论文值对应特定 65 nm 实现、EM 设置与测试边界；未冻结同工况与验收规则前不设自动通过阈值。
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: phase step
+- id: rms_phase_error
+  condition_id: nominal
+  unit: °
+  definition: 按论文 Eq.(18) 计算的 128 状态 RMS 相位误差；32–40 GHz 内取最大值，并另报全 3 dB 带。
+  paper_reference:
+    kind: silicon_measured
+    value: 1.6
+    range:
+      min: 0.45
+      max: 1.6
+    source: p.4009, Fig.21(b)
+    notes: 32–40 GHz 为 0.45–1.6°；30.2–42.7 GHz 为 0.45–2.8°。
+    status: specified
+  acceptance_recommendation:
+    status: review_required
+    required: false
+    rationale: 论文值对应特定 65 nm 实现、EM 设置与测试边界；未冻结同工况与验收规则前不设自动通过阈值。
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: RMS phase error
+- id: rms_magnitude_error
+  condition_id: nominal
+  unit: dB
+  definition: 按论文 Eq.(19) 计算的 128 状态 RMS 幅度误差；32–40 GHz 内取最大值。
+  paper_reference:
+    kind: silicon_measured
+    value: 0.36
+    range:
+      min: 0.2
+      max: 0.36
+    source: p.4009, Fig.22
+    notes: 32–40 GHz 最大 0.36 dB；30.2 GHz 处最大 0.5 dB。
+    status: specified
+  acceptance_recommendation:
+    status: review_required
+    required: false
+    rationale: 论文值对应特定 65 nm 实现、EM 设置与测试边界；未冻结同工况与验收规则前不设自动通过阈值。
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: RMS magnitude error
+- id: insertion_loss
+  condition_id: band_edge
+  unit: dB
+  definition: 所有 7-bit 选中状态的平均插入损耗；含输入/输出 balun，按 50 Ω 参考面。
+  paper_reference:
+    kind: silicon_measured
+    value: 19.6
+    range:
+      min: 16.9
+      max: 19.6
+    source: p.4010, Fig.22
+    notes: 30.2–42.7 GHz；四个基本状态为 16.5–19.3 dB。无源结构，插损高是架构取舍，不得另设低插损目标。
+    status: specified
+  acceptance_recommendation:
+    status: review_required
+    required: false
+    rationale: 论文值对应特定 65 nm 实现、EM 设置与测试边界；未冻结同工况与验收规则前不设自动通过阈值。
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: insertion loss
+- id: input_p1db
+  condition_id: p1db
+  unit: dBm
+  definition: 控制字 111111011111 下，输入功率相对小信号增益下降 1 dB 时的输入功率。
+  paper_reference:
+    kind: silicon_measured
+    value: 10.2
+    range:
+      min: 10.2
+      max: 13.5
+    source: p.4010, Fig.25
+    notes: 30.2–42.7 GHz；摘要写 in-band 10.2 dBm。
+    status: specified
+  acceptance_recommendation:
+    status: review_required
+    required: false
+    rationale: 论文值对应特定 65 nm 实现、EM 设置与测试边界；未冻结同工况与验收规则前不设自动通过阈值。
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: input P1dB
+- id: bandwidth_3db
+  condition_id: band_edge
+  unit: GHz
+  definition: 相对带内平均插入损耗下降 3 dB 的上下边频之间的带宽。
+  paper_reference:
+    kind: silicon_measured
+    value: 12.5
+    source: p.4008, Fig.16
+    notes: 30.2–42.7 GHz，带宽 12.5 GHz；32–40 GHz 为标称指标区间。
+    status: specified
+  acceptance_recommendation:
+    status: review_required
+    required: false
+    rationale: 论文值对应特定 65 nm 实现、EM 设置与测试边界；未冻结同工况与验收规则前不设自动通过阈值。
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: 3 dB bandwidth
+- id: input_return_loss
+  condition_id: nominal
+  unit: dB
+  definition: 所有 7-bit 状态下输入回损的最小值。
+  paper_reference:
+    kind: silicon_measured
+    value: 10.2
+    source: p.4008, Sec. VI; p.4010, Fig.24
+    notes: 30.2–42.7 GHz 最小值 10.2 dB；32–40 GHz 优于 10 dB。
+    status: specified
+  acceptance_recommendation:
+    status: review_required
+    required: false
+    rationale: 论文值对应特定 65 nm 实现、EM 设置与测试边界；未冻结同工况与验收规则前不设自动通过阈值。
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: input return loss
+- id: output_return_loss
+  condition_id: nominal
+  unit: dB
+  definition: 所有 7-bit 状态下输出回损的最小值。
+  paper_reference:
+    kind: silicon_measured
+    value: 8.2
+    source: p.4008, Sec. VI; p.4010, Fig.24
+    notes: 30.2–42.7 GHz 最小值 8.2 dB。
+    status: specified
+  acceptance_recommendation:
+    status: review_required
+    required: false
+    rationale: 论文值对应特定 65 nm 实现、EM 设置与测试边界；未冻结同工况与验收规则前不设自动通过阈值。
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: output return loss
+- id: power_consumption
+  condition_id: nominal
+  unit: mW
+  definition: 核心与输出接口的 DC 功耗；无源结构应为 0。
+  paper_reference:
+    kind: silicon_measured
+    value: 0
+    source: p.4000, Abstract; p.4011, Sec. VII
+    notes: 无源、零 DC 功耗；控制电路/FPGA 不计入 DUT。
+    status: specified
+  acceptance_recommendation:
+    status: review_required
+    required: false
+    rationale: 零功耗为无源架构的直接结果；仍须在报告中确认控制接口与测试夹具的供电边界。
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: power consumption
+- id: core_area
+  condition_id: nominal
+  unit: mm²
+  definition: 不含 pad 与测试夹具的芯片核心面积。
+  paper_reference:
+    kind: silicon_measured
+    value: 0.1386
+    source: p.4000, Abstract; p.4007, Sec. VI
+    notes: 630 × 220 µm² = 0.1386 mm²。
+    status: specified
+  acceptance_recommendation:
+    status: review_required
+    required: false
+    rationale: 面积为版图结果，需与同一版图的后仿/DRC 绑定；未冻结版图边界前不设自动阈值。
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: core area
+- id: state_selection_phase_error
+  condition_id: state_mapping
+  unit: °
+  definition: 36 GHz 下，从 4096 个原始状态选出的 128 个状态的相位插值误差绝对值最大值。
+  paper_reference:
+    kind: silicon_measured
+    value: 1.3
+    source: p.4009, Fig.18(b)
+    notes: 36 GHz；幅度变化 < ±0.4 dB。
+    status: specified
+  acceptance_recommendation:
+    status: review_required
+    required: false
+    rationale: 论文值对应特定 65 nm 实现与首轮表征；映射算法改变会直接影响该指标，需连同映射脚本一起复核。
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: state-selection phase error
+- id: state_selection_amplitude_variation
+  condition_id: state_mapping
+  unit: dB
+  definition: 36 GHz 下，选出的 128 个状态的幅度变化绝对最大值。
+  paper_reference:
+    kind: silicon_measured
+    value: 0.4
+    source: p.4009, Fig.18(b)
+    notes: 36 GHz；与相位插值误差同一组 128 状态。
+    status: specified
+  acceptance_recommendation:
+    status: review_required
+    required: false
+    rationale: 论文值对应特定 65 nm 实现与首轮表征；映射算法改变会直接影响该指标，需连同映射脚本一起复核。
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: state-selection amplitude variation
+- id: mc_phase_sigma
+  condition_id: monte_carlo
+  unit: °
+  definition: 20,000 次含工艺角与失配蒙特卡洛的相位标准差；控制字 111111011111，36 GHz。
+  paper_reference:
+    kind: circuit_simulation_extraction_unspecified
+    value: 0.96
+    source: p.4007, Sec. V
+    notes: 报告 68% 区间；需记录 PDK 统计模型、样本数与随机种子。
+    status: specified
+  acceptance_recommendation:
+    status: review_required
+    required: false
+    rationale: 统计结果依赖 PDK 失配模型与样本设置；不同 PDK/样本不可直接比较，未冻结前不设自动阈值。
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: Monte Carlo phase sigma
+- id: mc_gain_sigma
+  condition_id: monte_carlo
+  unit: dB
+  definition: 同上，幅度标准差。
+  paper_reference:
+    kind: circuit_simulation_extraction_unspecified
+    value: 0.67
+    source: p.4007, Sec. V
+    notes: 报告 68% 区间；需记录 PDK 统计模型、样本数与随机种子。
+    status: specified
+  acceptance_recommendation:
+    status: review_required
+    required: false
+    rationale: 统计结果依赖 PDK 失配模型与样本设置；不同 PDK/样本不可直接比较，未冻结前不设自动阈值。
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: Monte Carlo gain sigma
+- id: phase_orthogonality_error
+  condition_id: nominal
+  unit: °
+  definition: 四个基本 I/Q 状态下，输出正交相位相对 90° 的最大偏差；报告全带符号范围。
+  paper_reference:
+    kind: silicon_measured
+    value: 1.7
+    source: p.4008, Fig.17
+    notes: 论文 POE 范围为 −1.3° 到 +1.7°；取最大绝对值 1.7°。
+    status: specified
+  acceptance_recommendation:
+    status: review_required
+    required: false
+    rationale: POE 是 HQG 与匹配网络的关键中间量；论文仅给出范围，验收规则需连同四个基本状态定义一起冻结。
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: phase orthogonality error
+- id: phase_dnl
+  condition_id: nominal
+  unit: LSB
+  definition: 按论文 Eq.(16) 计算的相位微分非线性；报告 128 状态曲线与最大绝对值。
+  paper_reference:
+    kind: silicon_measured
+    source: p.4009, Fig.21(a)
+    notes: 论文给出 DNL/INL 曲线，正文未给出最大数值；复现时报告曲线与最大值。
+    status: pending
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: phase DNL
+- id: phase_inl
+  condition_id: nominal
+  unit: LSB
+  definition: 按论文 Eq.(17) 计算的相位积分非线性；报告 128 状态曲线与最大绝对值。
+  paper_reference:
+    kind: silicon_measured
+    source: p.4009, Fig.21(a)
+    notes: 论文给出 DNL/INL 曲线，正文未给出最大数值；复现时报告曲线与最大值。
+    status: pending
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: phase INL
+- id: reverse_phase_imbalance
+  condition_id: reverse
+  unit: °
+  definition: 同一控制字下，反向 S12 与正向 S21 的相位差最大值；按 50 Ω 参考面。
+  paper_reference:
+    kind: silicon_measured
+    source: p.4010, Fig.23
+    notes: 论文称两方向响应几乎重合；未给出数值上限，复现时报告实测最大值。
+    status: pending
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: reverse phase imbalance
+- id: reverse_gain_imbalance
+  condition_id: reverse
+  unit: dB
+  definition: 同一控制字下，反向 S12 与正向 S21 的幅度差最大值。
+  paper_reference:
+    kind: silicon_measured
+    source: p.4010, Fig.23
+    notes: 论文称两方向响应几乎重合；未给出数值上限，复现时报告实测最大值。
+    status: pending
+  acceptance:
+    status: pending
+    required: false
+  reporting_required: true
+  label: reverse gain imbalance
+deliverables:
+  required_roles:
+  - netlist
+  - testbench
+  - measurement_code
+  - raw_evidence
+  - manifest_json
+  - result_json
+  - replay_instructions
+  - design_report
+  agent_generated:
+  - netlist
+  - testbench
+  - measurement_code
+  - replay_instructions
+  - design_report
+  local_only_by_default: true
+review:
+  acceptance_status: pending
+  release_status: not_published
+  blockers:
+  - 论文仅写 65 nm CMOS，未指明 foundry；本地 TSMC 65 nm 只能声明同节点独立复现，不能声称与论文同一 PDK/工艺。
+  - TU/e 最终版 PDF 带动态封面页，重新下载可能改变文件哈希；以 DOI 版本与文章页 4000–4013 为准。
+  - 小信号 S 参数输入功率、温度、校准/去嵌方法未在正文明确；验收前必须冻结。
+  - 128 状态映射与 PVT 控制位来自首次上电表征；需记录映射算法、测试流程与 PVT 条件。
+  - EM 工具、叠层、金属厚度与端口设置会显著影响 HQG/匹配/合成器；必须本地记录。
+  - 论文平均插损 16.9–19.6 dB 较高；不得把低插损作为未声明的额外目标。
+  - P1dB 测试状态为 111111011111，但功率扫描范围与判据需从全文/测试脚本冻结。
+privacy:
+  local_artifacts_only_by_default: true
+  forbid_default_upload:
+  - PDK
+  - license_info
+  - private_netlist
+  - layout_database
+  - extracted_netlist
+  - rule_decks
+  - physical_verification_reports
+  - raw_waveforms
+  - full_logs
+  - full_agent_trajectory
+  public_receipt: whitelist_structured_status_after_user_authorization
+  verification_level: L0/L1 local protocol evidence only; independent verification separate
