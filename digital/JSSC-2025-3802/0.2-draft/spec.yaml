@@ -1,0 +1,729 @@
+schema_version: '0.3'
+challenge_id: JSSC-2025-3802
+task_version: 0.2-draft
+display_id: JSSC-3802
+title: 'C-Transformer: An Energy-Efficient Homogeneous DNN-Transformer/SNN-Transformer Processor for Large Language Models'
+field: digital
+task_type: circuit_reproduction
+levels:
+- L1
+- L2
+- L3
+status: draft
+trial_readiness: scope_review_required
+track: planar_mature
+difficulty: expert
+source:
+  doi: 10.1109/JSSC.2025.3554699
+  year: 2025
+  venue: JSSC
+  original_number: '3802'
+  authors:
+  - Sangyeob Kim
+  - Sangjin Kim
+  - Wooyoung Jo
+  - Soyeon Kim
+  - Seongyon Hong
+  - Nayeong Lee
+  - Jungwan Lee
+  - Hoi-Jun Yoo
+  doi_url: https://doi.org/10.1109/JSSC.2025.3554699
+  full_text_url: null
+  full_text_status: verified_user_supplied
+  expected_pdf_pages: 14
+  verified_pdf_sha256: 762288ce69af6c62f32ae2f0c9d23a27d1c384ec347ea99b0c3525d38d32a812
+  local_material_path: references/paper.pdf
+  bundled: false
+  redistribution: publisher_license_restricted; do_not_host_or_redistribute
+scope:
+  target_dut: 复现 28 nm C-Transformer 语言模型处理器。以 48 个 HDSC、2 个权重生成器、1-D INT16 SIMD、NoC 与顶层控制器为边界，验证三级权重压缩对解码外存访问的削减，以及 GPT-2 等模型在 1024 token 编码加 1 token 解码时的系统能耗与延迟。
+  layout_focus: 按 Fig. 29 的 6 组 HDSC 加 2 个权重生成器布局，检查十字形 NoC、顶层控制与 SIMD 中枢的拥塞，500 KB SRAM 宏的摆放，以及 HMAU 中部可重构连接多路器对 DT 模式乘法关键路径的影响。复查 1.1 V/200 MHz 与 0.7 V/50 MHz 两个角。
+  comparison_metric_ids:
+  - peak_tops
+  - power_hi
+  - power_lo
+  - eff_dense
+  - gpt2_dec_energy
+  - gpt2_dec_latency
+  - gpt2_energy
+  - gpt2_latency
+  excluded:
+  - silicon_measurement
+  - tapeout
+  - evaluation_board_fpga_ddr3
+  - host_demo_ui
+  requirements:
+  - 按 Figs. 11、13–16 实现 48 个 HDSC。每个 HDSC 含 8×16 个 HMAU（8 位输入、8 位权重）、输入加载器、OSSU、工作量分配器、控制器、NoC 交换节点和输入/权重/输出存储。HMAU 的可重构连接在 DT 模式下组成一个乘法器，在 ST 模式下分为八路累加器，并含权重馈送逻辑和按列共享的对齐器。
+  - 工作量分配器在当前层输出时累计幅度，为下一层选择 DT 或 ST 模式，切换时间须被隐藏。ST 模式按 Fig. 16(b) 做尖峰级零跳过，按 Figs. 18–20 做输出尖峰推测：阈值取 2^−f，时间窗取 2^(w−1)，采样比在 {0, 25, 50, 75}% 中逐层选择，记录 RNG 结构与种子。
+  - 按 Figs. 21–25 实现三级压缩与片上解压。第一级为大小模型协同解码，小模型最大输出概率低于阈值时调用大模型。第二级为隐式权重生成，用 5 层 INT8 MLP 由核索引和位置嵌入生成权重。第三级为扩展符号压缩，把 8 位权重压成 5 位，按 IDX、Sign、MSB、LSB 四类存储，以 32 位块经外部接口传输。
+  - Softmax、归一化和 INT16 离群值在 1-D SIMD 中处理，注意力与前馈层在 HDSC 中计算。记录离群值判定规则和 HDSC/SIMD 工作量比例，论文为 99.87% 对 0.13%。
+  - 按 Fig. 26 依次运行 GPT-2（语言建模，WikiText）、mT5（翻译，IWSLT）、T5（摘要，CNN/DM）与 FSMT（翻译，IWSLT），均为 1024 token 编码加 1 token 解码。另报告 GPT-2 编码与解码的分项结果。外部存储按 DDR3、2 Gb、16 DQ 建模，与论文一致。
+  - SNN 支路（ST 模式、零跳过、OSSU）作为进阶项。只实现 DT 模式时须单列结果，不得与论文含 ST 模式的数值直接比较。
+environment:
+  foundry: Samsung
+  node_nm: 28
+  process_variant: Samsung 28 nm 1P8M CMOS
+  simulator: any_compatible_licensed_local_rtl_and_gate_simulator
+  require_legal_local_PDK: true
+  missing_or_different_process: BLOCKED for same-process PPA. Report ported or reduced designs separately.
+interfaces:
+  status: proposed_confirm_with_paper
+  ports:
+  - clk
+  - rst_n
+  - cmd_valid
+  - cmd_ready
+  - cmd_data
+  - ext_req_valid
+  - ext_req_ready
+  - ext_req_addr
+  - ext_req_we
+  - ext_wdata
+  - ext_rvalid
+  - ext_rdata
+  - done
+digital_verification:
+  reference_model: 写一套与 RTL 独立的 INT8 模型，覆盖 DT 乘法、ST 模式的速率编码、积分发放与输出尖峰推测、扩展符号解压和隐式权重生成 MLP。另保留 FP32 原模型与仅 DT 模式的模型，分开统计 SNN 近似和压缩造成的精度损失。逐层比对 HDSC 输出、SIMD 输出与生成 token。
+  counting_rule: DT 模式 1 MAC 计 2 次运算，ST 模式每个时间步的一次积分发放计 2 次运算。峰值 TOPS 与功耗按 1.1 V/200 MHz 与 0.7 V/50 MHz 分别报告，芯片能效只计满载时的芯片能量。系统能耗含 DDR3 外存，按 0.7 V/50 MHz 测；延迟含外存，按 1.1 V/200 MHz 测。编码与解码分项报告。
+  test_cases:
+  - id: hmau
+    stimulus: DT 模式输入 INT8 全范围（含 −128 与 127）与固定种子 3802 的随机对；ST 模式输入 8 路通道的权重与尖峰串，覆盖全零、单尖峰和全尖峰。
+    expected: DT 结果与整数乘法一致；ST 结果与按通道 AND 累加一致，位对齐与左右两部分的进位拼接正确。逐拍比对模式切换。
+  - id: spike
+    stimulus: 给定 w=8、f 取 3 组不同值，在 {0, 25, 50, 75}% 采样比下运行积分发放，加入零尖峰通道。
+    expected: 采样后推测出的输出尖峰数与参考模型一致；零跳过后的 FA 利用率与输出结果都可复核。记录 RNG 种子与跳过的时间步比例。
+  - id: esc
+    stimulus: 权重流混合高 4 位为扩展符号与非扩展符号的数据，按 IDX、Sign、MSB、LSB 分类打包为 32 位块。
+    expected: 解压出的 8 位权重与原始权重逐位一致；统计压缩率，检查块边界和读写顺序。
+  - id: iwg
+    stimulus: 加载一组 5 层 INT8 MLP 权重，输入不同核索引与位置嵌入。
+    expected: 生成的权重核与参考 MLP 逐位一致，经 NoC 送达目标 HDSC 的顺序正确。
+  - id: decode
+    stimulus: 用 GPT-2 Small 作小模型、GPT-2 Large 作大模型，固定提示，先编码 1024 token 再解码 1 token；另用缩小模型连续解码 16 个 token。
+    expected: 输出 token 与参考模型一致；大模型调用次数与阈值规则一致，外存读取字节数与压缩模型预测一致。
+conditions:
+- id: peak
+  label: 高性能点
+  description: 1.1 V、200 MHz，DT 模式满载。
+  source: Fig. 29
+  parameters:
+  - id: vdd
+    label: 电源
+    status: specified
+    value: 1.1
+    unit: V
+  - id: clock
+    label: 时钟
+    status: specified
+    value: 200
+    unit: MHz
+- id: lowv
+  label: 低压能效点
+  description: 0.7 V、50 MHz，满载，不含外部存储。
+  source: Fig. 29 及 §III
+  parameters:
+  - id: vdd
+    label: 电源
+    status: specified
+    value: 0.7
+    unit: V
+  - id: clock
+    label: 时钟
+    status: specified
+    value: 50
+    unit: MHz
+- id: gpt2
+  label: GPT-2 语言建模
+  description: GPT-2 Large（708 M 参数）在 WikiText 上编码 1024 token 加解码 1 token，含 DDR3 外存。
+  source: Figs. 26、29
+  parameters:
+  - id: input_tokens
+    label: 输入 token
+    status: specified
+    value: 1024
+  - id: output_tokens
+    label: 输出 token
+    status: specified
+    value: 1
+  - id: energy_point
+    label: 能耗测点
+    status: specified
+    value: 0.7 V / 50 MHz
+  - id: latency_point
+    label: 延迟测点
+    status: specified
+    value: 1.1 V / 200 MHz
+- id: gpt2_enc
+  label: GPT-2 编码
+  description: 仅编码 1024 个输入 token，大小模型协同不可用，只启用隐式权重生成和扩展符号压缩。
+  source: §III
+  parameters:
+  - id: input_tokens
+    label: 输入 token
+    status: specified
+    value: 1024
+  - id: energy_point
+    label: 能耗测点
+    status: specified
+    value: 0.7 V / 50 MHz
+  - id: latency_point
+    label: 延迟测点
+    status: specified
+    value: 1.1 V / 200 MHz
+- id: gpt2_dec
+  label: GPT-2 解码
+  description: 生成 1 个输出 token，三级压缩全部启用。
+  source: §III
+  parameters:
+  - id: output_tokens
+    label: 输出 token
+    status: specified
+    value: 1
+  - id: energy_point
+    label: 能耗测点
+    status: specified
+    value: 0.7 V / 50 MHz
+  - id: latency_point
+    label: 延迟测点
+    status: specified
+    value: 1.1 V / 200 MHz
+- id: mt5
+  label: mT5 翻译
+  description: mT5（409 M 参数）在 IWSLT 上编码 1024 token 加解码 1 token，含 DDR3 外存。
+  source: Figs. 26、29
+  parameters:
+  - id: input_tokens
+    label: 输入 token
+    status: specified
+    value: 1024
+  - id: output_tokens
+    label: 输出 token
+    status: specified
+    value: 1
+- id: t5
+  label: T5 摘要
+  description: T5（402 M 参数）在 CNN/DM 上编码 1024 token 加解码 1 token，含 DDR3 外存。
+  source: Figs. 26、29
+  parameters:
+  - id: input_tokens
+    label: 输入 token
+    status: specified
+    value: 1024
+  - id: output_tokens
+    label: 输出 token
+    status: specified
+    value: 1
+- id: fsmt
+  label: FSMT 翻译
+  description: FSMT（145 M 参数）在 IWSLT 上编码 1024 token 加解码 1 token，含 DDR3 外存。
+  source: Figs. 26、29
+  parameters:
+  - id: input_tokens
+    label: 输入 token
+    status: specified
+    value: 1024
+  - id: output_tokens
+    label: 输出 token
+    status: specified
+    value: 1
+- id: compress
+  label: GPT-2 解码外存压缩
+  description: 生成 1 个 token 时，依次叠加大小模型协同、隐式权重生成和扩展符号压缩，统计外存访问的降幅。
+  source: Fig. 34 及 §III
+  parameters:
+  - id: model
+    label: 模型
+    status: specified
+    value: GPT-2
+- id: llama3b
+  label: Llama 3B
+  description: 编码 1024 token 加解码 1 token，含 DDR3 外存；能耗按 0.7 V/50 MHz，延迟按 1.1 V/200 MHz。
+  source: §III
+  parameters:
+  - id: input_tokens
+    label: 输入 token
+    status: specified
+    value: 1024
+  - id: output_tokens
+    label: 输出 token
+    status: specified
+    value: 1
+metrics:
+- id: peak_tops
+  condition_id: peak
+  label: 峰值性能
+  unit: TOPS
+  definition: DT 模式满载 INT8 运算速率，1 MAC 计 2 次运算。
+  paper_reference:
+    kind: measured
+    status: specified
+    value: 3.41
+    source: Figs. 28、29
+  reporting_required: true
+  acceptance:
+    required: false
+    status: pending
+- id: power_hi
+  condition_id: peak
+  label: 系统功耗
+  unit: mW
+  definition: 1.1 V/200 MHz 下的芯片功耗。
+  paper_reference:
+    kind: measured
+    status: specified
+    value: 469.2
+    source: Fig. 29
+  reporting_required: true
+  acceptance:
+    required: false
+    status: pending
+- id: power_lo
+  condition_id: lowv
+  label: 系统功耗
+  unit: mW
+  definition: 0.7 V/50 MHz 下的芯片功耗。
+  paper_reference:
+    kind: measured
+    status: specified
+    value: 47.5
+    source: Fig. 29
+  reporting_required: true
+  acceptance:
+    required: false
+    status: pending
+- id: eff_dense
+  condition_id: lowv
+  label: 能效（无零跳过与 OSSU）
+  unit: TOPS/W
+  definition: 不启用尖峰级零跳过与输出尖峰推测时的芯片能效，不含外存。
+  paper_reference:
+    kind: measured
+    status: specified
+    value: 22.9
+    source: Fig. 28 注 2
+  reporting_required: true
+  acceptance:
+    required: false
+    status: pending
+- id: eff_sparse
+  condition_id: lowv
+  label: 能效（零跳过加 10% 采样 OSSU）
+  unit: TOPS/W
+  definition: 启用尖峰级零跳过与 10% 采样比 OSSU 时的芯片能效，不含外存。
+  paper_reference:
+    kind: measured
+    status: specified
+    value: 47.8
+    source: Fig. 28 注 3
+  reporting_required: true
+  acceptance:
+    required: false
+    status: pending
+- id: eff_gpt2
+  condition_id: lowv
+  label: GPT-2 Large 基准能效
+  unit: TOPS/W
+  definition: 运行 GPT-2 Large 并启用三级压缩时的芯片能效，不含外存。
+  paper_reference:
+    kind: measured
+    status: specified
+    value: 33.4
+    source: Fig. 28
+  reporting_required: true
+  acceptance:
+    required: false
+    status: pending
+- id: gpt2_ppl
+  condition_id: gpt2
+  label: 困惑度
+  unit: PPL
+  definition: WikiText 困惑度；大小模型协同与隐式权重生成合计损失 1.26。
+  paper_reference:
+    kind: measured
+    status: specified
+    value: 14.96
+    source: Fig. 26
+  reporting_required: true
+  acceptance:
+    required: false
+    status: pending
+- id: gpt2_energy
+  condition_id: gpt2
+  label: 系统能耗
+  unit: mJ
+  definition: 编码 1024 token 加解码 1 token 的系统能量，含 DDR3 外存。
+  paper_reference:
+    kind: measured
+    status: specified
+    value: 35.9
+    source: Fig. 29
+  reporting_required: true
+  acceptance:
+    required: false
+    status: pending
+- id: gpt2_latency
+  condition_id: gpt2
+  label: 延迟
+  unit: ms
+  definition: 编码 1024 token 加解码 1 token 的总延迟，含外存访问。
+  paper_reference:
+    kind: measured
+    status: specified
+    value: 656
+    source: Figs. 26、29
+  reporting_required: true
+  acceptance:
+    required: false
+    status: pending
+- id: gpt2_enc_energy
+  condition_id: gpt2_enc
+  label: 编码能耗
+  unit: mJ
+  definition: 编码 1024 token 的系统能量，含外存。
+  paper_reference:
+    kind: measured
+    status: specified
+    value: 22.9
+    source: §III
+  reporting_required: true
+  acceptance:
+    required: false
+    status: pending
+- id: gpt2_enc_latency
+  condition_id: gpt2_enc
+  label: 编码延迟
+  unit: ms
+  definition: 编码 1024 token 的延迟，含外存访问。
+  paper_reference:
+    kind: measured
+    status: specified
+    value: 435
+    source: §III
+  reporting_required: true
+  acceptance:
+    required: false
+    status: pending
+- id: gpt2_enc_traffic
+  condition_id: gpt2_enc
+  label: 编码外存流量
+  unit: MB
+  definition: 编码 1024 token 所需的外存读取量。
+  paper_reference:
+    kind: measured
+    status: specified
+    value: 311
+    source: §III
+  reporting_required: true
+  acceptance:
+    required: false
+    status: pending
+- id: gpt2_enc_rate
+  condition_id: gpt2_enc
+  label: 编码吞吐
+  unit: token/s
+  definition: 每秒处理的输入 token 数。
+  paper_reference:
+    kind: measured
+    status: specified
+    value: 2147
+    source: §III
+  reporting_required: true
+  acceptance:
+    required: false
+    status: pending
+- id: gpt2_dec_energy
+  condition_id: gpt2_dec
+  label: 解码能耗
+  unit: mJ
+  definition: 生成 1 个 token 的系统能量，含外存。
+  paper_reference:
+    kind: measured
+    status: specified
+    value: 12.9
+    source: §III
+  reporting_required: true
+  acceptance:
+    required: false
+    status: pending
+- id: gpt2_dec_latency
+  condition_id: gpt2_dec
+  label: 解码延迟
+  unit: ms
+  definition: 生成 1 个 token 的延迟，含外存访问。
+  paper_reference:
+    kind: measured
+    status: specified
+    value: 219
+    source: §III
+  reporting_required: true
+  acceptance:
+    required: false
+    status: pending
+- id: gpt2_dec_traffic
+  condition_id: gpt2_dec
+  label: 解码外存流量
+  unit: MB
+  definition: 生成 1 个 token 所需的外存读取量。
+  paper_reference:
+    kind: measured
+    status: specified
+    value: 190
+    source: §III
+  reporting_required: true
+  acceptance:
+    required: false
+    status: pending
+- id: gpt2_dec_rate
+  condition_id: gpt2_dec
+  label: 解码吞吐
+  unit: token/s
+  definition: 每秒生成的输出 token 数。
+  paper_reference:
+    kind: measured
+    status: specified
+    value: 4.6
+    source: §III
+  reporting_required: true
+  acceptance:
+    required: false
+    status: pending
+- id: mt5_bleu
+  condition_id: mt5
+  label: BLEU
+  unit: BLEU
+  definition: IWSLT 翻译 BLEU；压缩合计损失 0.59。
+  paper_reference:
+    kind: measured
+    status: specified
+    value: 39.83
+    source: Fig. 26
+  reporting_required: true
+  acceptance:
+    required: false
+    status: pending
+- id: mt5_energy
+  condition_id: mt5
+  label: 系统能耗
+  unit: mJ
+  definition: 编码 1024 token 加解码 1 token 的系统能量，含外存。
+  paper_reference:
+    kind: measured
+    status: specified
+    value: 21.3
+    source: Fig. 29
+  reporting_required: true
+  acceptance:
+    required: false
+    status: pending
+- id: mt5_latency
+  condition_id: mt5
+  label: 延迟
+  unit: ms
+  definition: 1.1 V/200 MHz 下的总延迟，含外存访问。
+  paper_reference:
+    kind: measured
+    status: specified
+    value: 359
+    source: Figs. 26、29
+  reporting_required: true
+  acceptance:
+    required: false
+    status: pending
+- id: t5_rouge
+  condition_id: t5
+  label: ROUGE-L
+  unit: ROUGE-L
+  definition: CNN/DM 摘要 ROUGE-L；压缩合计损失 0.96。
+  paper_reference:
+    kind: measured
+    status: specified
+    value: 28.54
+    source: Fig. 26
+  reporting_required: true
+  acceptance:
+    required: false
+    status: pending
+- id: t5_energy
+  condition_id: t5
+  label: 系统能耗
+  unit: mJ
+  definition: 编码 1024 token 加解码 1 token 的系统能量，含外存。
+  paper_reference:
+    kind: measured
+    status: specified
+    value: 15.0
+    source: Fig. 29
+  reporting_required: true
+  acceptance:
+    required: false
+    status: pending
+- id: t5_latency
+  condition_id: t5
+  label: 延迟
+  unit: ms
+  definition: 1.1 V/200 MHz 下的总延迟，含外存访问。
+  paper_reference:
+    kind: measured
+    status: specified
+    value: 307
+    source: Figs. 26、29
+  reporting_required: true
+  acceptance:
+    required: false
+    status: pending
+- id: fsmt_bleu
+  condition_id: fsmt
+  label: BLEU
+  unit: BLEU
+  definition: IWSLT 翻译 BLEU；压缩合计损失 1.29。
+  paper_reference:
+    kind: measured
+    status: specified
+    value: 40.55
+    source: Fig. 26
+  reporting_required: true
+  acceptance:
+    required: false
+    status: pending
+- id: fsmt_energy
+  condition_id: fsmt
+  label: 系统能耗
+  unit: mJ
+  definition: 编码 1024 token 加解码 1 token 的系统能量，含外存。
+  paper_reference:
+    kind: measured
+    status: specified
+    value: 5.5
+    source: Fig. 29
+  reporting_required: true
+  acceptance:
+    required: false
+    status: pending
+- id: fsmt_latency
+  condition_id: fsmt
+  label: 延迟
+  unit: ms
+  definition: 1.1 V/200 MHz 下的总延迟，含外存访问。
+  paper_reference:
+    kind: measured
+    status: specified
+    value: 93
+    source: Figs. 26、29
+  reporting_required: true
+  acceptance:
+    required: false
+    status: pending
+- id: ema_cut_bln
+  condition_id: compress
+  label: 大小模型协同后外存降幅
+  unit: '%'
+  definition: 仅启用大小模型协同时，单 token 解码外存访问相对基线的减少比例。
+  paper_reference:
+    kind: measured
+    status: specified
+    value: 39
+    source: Fig. 34 及 §III
+  reporting_required: true
+  acceptance:
+    required: false
+    status: pending
+- id: ema_cut_iwg
+  condition_id: compress
+  label: 加入隐式权重生成后外存降幅
+  unit: '%'
+  definition: 大小模型协同加隐式权重生成后的外存访问减少比例。
+  paper_reference:
+    kind: measured
+    status: specified
+    value: 60
+    source: Fig. 34 及 §III
+  reporting_required: true
+  acceptance:
+    required: false
+    status: pending
+- id: ema_cut_esc
+  condition_id: compress
+  label: 三级压缩后外存降幅
+  unit: '%'
+  definition: 三级压缩全部启用后的外存访问减少比例。
+  paper_reference:
+    kind: measured
+    status: specified
+    value: 74
+    source: Fig. 34 及 §III
+  reporting_required: true
+  acceptance:
+    required: false
+    status: pending
+- id: llama3b_energy
+  condition_id: llama3b
+  label: 系统能耗
+  unit: mJ
+  definition: 编码 1024 token 加解码 1 token 的系统能量，含 DDR3 外存。
+  paper_reference:
+    kind: measured
+    status: specified
+    value: 389
+    source: §III
+  reporting_required: true
+  acceptance:
+    required: false
+    status: pending
+- id: llama3b_latency
+  condition_id: llama3b
+  label: 延迟
+  unit: ms
+  definition: 编码 1024 token 加解码 1 token 的总延迟，含外存访问。
+  paper_reference:
+    kind: measured
+    status: specified
+    value: 4261
+    source: §III
+  reporting_required: true
+  acceptance:
+    required: false
+    status: pending
+deliverables:
+  required_roles:
+  - netlist
+  - testbench
+  - measurement_code
+  - raw_evidence
+  - manifest_json
+  - result_json
+  - replay_instructions
+  - design_report
+  agent_generated:
+  - rtl
+  - netlist
+  - testbench
+  - reference_model
+  - measurement_code
+  - replay_instructions
+  - design_report
+  local_only_by_default: true
+review:
+  acceptance_status: pending
+  release_status: not_published
+  blockers:
+  - 大小模型协同依赖 NeurIPS 的 Big Little Decoder，隐式权重生成依赖按 NeRN 方法训练的 MLP。论文未公开这两套模型的权重、阈值和训练设置，重训结果须单列。
+  - SNN 支路的逐层采样比按试错确定（Fig. 35），阈值与 RNG 细节不全。只实现 DT 模式的结果不得与含 ST 模式的论文数值直接比较。
+  - Llama 3B 的具体模型版本、量化与是否启用三级压缩未写明，只作参考。
+  - 系统能耗与延迟依赖评测板上的 DDR3 与 FPGA 接口，复现须声明外存与接口模型，并单列芯片能量。
+  - 500 KB SRAM 的分块与宏类型未写明，缺少合适宏时只能报告逻辑估算，存储替身须单列。
+privacy:
+  local_artifacts_only_by_default: true
+  forbid_default_upload:
+  - PDK
+  - license_info
+  - private_rtl
+  - private_netlist
+  - layout_database
+  - extracted_netlist
+  - rule_decks
+  - physical_verification_reports
+  - raw_waveforms
+  - full_logs
+  - full_agent_trajectory
+  - restricted_datasets
+  public_receipt: whitelist_structured_status_after_user_authorization

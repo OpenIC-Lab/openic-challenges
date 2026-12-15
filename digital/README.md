@@ -4,6 +4,8 @@
 
 | 赛题 | 复现对象 | 工艺 | 规格 |
 | --- | --- | --- | --- |
+| [ISSCC-2026-31.3](ISSCC-2026-31.3/0.2-draft/TASK.md) | 旋转式双量化 LLM 加速器 | 28 nm CMOS | [spec.yaml](ISSCC-2026-31.3/0.2-draft/spec.yaml) |
+| [JSSC-2025-3802](JSSC-2025-3802/0.2-draft/TASK.md) | C-Transformer DNN/SNN 语言模型处理器 | Samsung 28 nm CMOS | [spec.yaml](JSSC-2025-3802/0.2-draft/spec.yaml) |
 | [JSSC-2025-3749](JSSC-2025-3749/0.2-draft/TASK.md) | 8 位随机计算存内 CNN 处理器 | 65 nm CMOS | [spec.yaml](JSSC-2025-3749/0.2-draft/spec.yaml) |
 | [JSSC-2024-855](JSSC-2024-855/0.2-draft/TASK.md) | FreFlex 稀疏感知动态调频处理器 | 65 nm CMOS | [spec.yaml](JSSC-2024-855/0.2-draft/spec.yaml) |
 | [JSSC-2019-1106](JSSC-2019-1106/0.2-draft/TASK.md) | Navion 视觉惯性里程计加速器 | 65 nm CMOS | [spec.yaml](JSSC-2019-1106/0.2-draft/spec.yaml) |
@@ -18,6 +20,7 @@
 - 想比较架构，LDPC 与 PolarBear 都需要区分单帧延迟和连续帧吞吐。
 - 想研究存储和能效，可选 SCIM 或 FreFlex。关注系统能耗边界，充分利用剩余功耗预算。
 - 想验证较大的系统，可选 Mr.Wolf 或 Navion。先跑最小数据集排查接口，再按完整配置回放。
+- 想做 LLM 解码，可选 ISSCC-2026-31.3 或 C-Transformer。先用缩小的模型逐 token 对齐参考模型，再接外存模型统计每 token 能耗。
 
 ## 数字方向的分级交付
 
