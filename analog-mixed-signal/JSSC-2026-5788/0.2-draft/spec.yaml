@@ -1,0 +1,583 @@
+schema_version: '0.3'
+challenge_id: JSSC-2026-5788
+task_version: 0.2-draft
+display_id: JSSC-5788
+title: 'Current-Locked-Loop: A Circuit Topology for Reconfigurable High-Accuracy CMOS References'
+field: analog_mixed_signal
+task_type: circuit_reproduction
+levels:
+- L1
+- L2
+- L3
+status: draft
+trial_readiness: ready_for_local_trial_after_source_and_environment_check
+difficulty: advanced
+source:
+  doi: 10.1109/JSSC.2026.3711071
+  year: 2026
+  venue: JSSC
+  original_number: '5788'
+  authors:
+  - Sining Pan
+  - Xiaohan Liu
+  - Ziyi Li
+  - Minge Jiang
+  - Yihang Cheng
+  - Zhong Tang
+  - Huaqiang Wu
+  doi_url: https://doi.org/10.1109/JSSC.2026.3711071
+  full_text_url: null
+  full_text_status: verified_user_supplied
+  expected_pdf_pages: 13
+  verified_pdf_sha256: b74f630ef7c1cf685782b23b5396edaef27860f4342a57fe0393d2cb20da1323
+  local_material_path: references/paper.pdf
+  bundled: false
+  redistribution: not_verified; do_not_host_or_redistribute
+scope:
+  target_dut: 复现潘思宁（Sining Pan）等人提出的锁流环（CLL）可重构电流与电压基准源。用同一套模拟前端，切换输出通路和数字校准系数，分别产生 11 μA 电流和 1 V 电压。将目标改为 9 μA 和 0.8 V 后，比较四个档位在 −40
+    至 125 °C 内的精度。
+  layout_focus: 核对八个单位电流源的匹配和布线，提取 PNP 切换支路、积分器输入、公共栅线与输出电阻的寄生。先用前仿系数复跑，再按原校准流程重新提取系数。分列两次后仿的全温误差、噪声和启动波形，定位校准后仍存在的偏差。
+  comparison_metric_ids:
+  - v_1pt
+  - v_2pt
+  - i_1pt
+  - i_2pt
+  - temp_1pt
+  - temp_2pt
+  - v_pss
+  - i_pss
+  - load_regulation
+  - v_noise
+  - i_noise
+  - tau
+  - supply_current
+  - area
+  excluded:
+  - schematic_rendering
+  - silicon_measurement
+  - tapeout
+  requirements:
+  - 按图 7、8、14 搭建晶体管级前端。对同一只核心 PNP 分时施加 5I₀ 和 I₀，分别得到码流均值 μ₁ 和 μ₂。保留动态元件匹配（DEM）与闲置电流的分流支路。输出支路的标称电流是 2I₀，可直接输出，也可流过 R₀(T) 后经缓冲器输出电压。
+  - 按图 9–11 闭合反馈环。用二阶电流型 ΔΣ 调制器和 sinc² 抽取器分时读出两路信号。稳态下检查各相平均电流是否满足 μᵢ I₀ ≈ |V_BE,i| / Rₛ(T)。对误差 μₑ = p(μ₁) − μ₂ 积分，经升采样、1 位 ΔΣ DAC 和三级
+    RC 滤波控制电流源栅压。记录两路读数、误差、栅压和实际输出，核对反馈方向及锁定过程。
+  - 对每个目标档位，先用拟合样本确定共用的四阶批次校正多项式，再冻结系数。在独立验证样本上仅用指定温点校准个体线性项。单点只调偏移，两点可调斜率与偏移。同一样本全程保持工艺与失配参数不变，禁止逐温点重调。
+  - 锁定后，直接从输出端取稳态均值，按 (输出均值 − 目标值) / 目标值 计算相对误差。逐温点绘出跨样本均值及均值 ±3σ 包络，取全温区两条边界的最大绝对值。温度误差以读数减去仿真设定温度，按同一方法统计。保留未锁定样本并单列失败原因。
+  - 【选做 · Chip for AI】数字校准能在多大程度上放宽自动版图对布线的要求？在相同网表、工艺、面积预算、仿真种子和校准点下，让 Agent 生成两组版图。第一组只给基本物理约束，第二组增加电流源对称布线和敏感节点寄生约束。对两组版图分别比较重新校准前后的全温
+    3σ 误差，并记录 DRC 违规数、人工修改次数和未收敛的尝试。
+environment:
+  foundry: null
+  node_nm: 180
+  process_variant: 标准 180 nm CMOS，垂直 PNP、n 型扩散电阻、MIM 与 MOS 电容
+  simulator: any_compatible_licensed_local_simulator
+  require_legal_local_PDK: true
+  missing_or_different_process: BLOCKED or separate explicitly labeled exploration; never claim same-process reproduction
+interfaces:
+  status: proposed_confirm_with_paper
+  ports:
+  - VDD
+  - VSS
+  - CLK_REF
+  - RST
+  - MODE
+  - CAL_COEFF
+  - VOUT
+  - IOUT
+  - TEMP_CODE
+conditions:
+- id: reference
+  label: 全温基准误差
+  description: 在 −40 至 125 °C 范围内，用同一批样本比较单点校准（20 °C）与两点校准（−25 °C、110 °C）。以 1 V、11 μA 为主测档。另对 0.8 V、9 μA 重新校准并提交独立曲线。
+  source: 图 15–17、表 II、III
+  parameters:
+  - id: tmin
+    label: 最低温度
+    status: specified
+    value: -40
+    unit: °C
+  - id: tmax
+    label: 最高温度
+    status: specified
+    value: 125
+    unit: °C
+  - id: trim_one
+    label: 单点校准
+    status: specified
+    value: 20
+    unit: °C
+  - id: trim_low
+    label: 两点校准低温点
+    status: specified
+    value: -25
+    unit: °C
+  - id: trim_high
+    label: 两点校准高温点
+    status: specified
+    value: 110
+    unit: °C
+  - id: vout
+    label: 电压目标
+    status: specified
+    value: 1
+    unit: V
+  - id: iout
+    label: 电流目标
+    status: specified
+    value: 11
+    unit: μA
+  - id: vout_alt
+    label: 重设电压
+    status: specified
+    value: 0.8
+    unit: V
+  - id: iout_alt
+    label: 重设电流
+    status: specified
+    value: 9
+    unit: μA
+  - id: units
+    label: 论文样本数
+    status: specified
+    value: 15
+  - id: batch_order
+    label: 批次多项式阶数
+    status: specified
+    value: 4
+  - id: vdd
+    label: 实际供电
+    status: pending
+    unit: V
+  - id: load
+    label: 实际输出负载
+    status: pending
+- id: temperature
+  label: 温度读出
+  description: 复用 μ₁、μ₂，按式 (18)–(19) 线性化并作三阶校正。沿用基准校准数据，不增加逐片温度校准点。分别给出 1 V、11 μA 模式的全温误差。
+  source: 图 10、22，表 II、III
+  parameters:
+  - id: tmin
+    label: 最低温度
+    status: specified
+    value: -40
+    unit: °C
+  - id: tmax
+    label: 最高温度
+    status: specified
+    value: 125
+    unit: °C
+  - id: trim_one
+    label: 单点校准
+    status: specified
+    value: 20
+    unit: °C
+  - id: trim_low
+    label: 两点校准低温点
+    status: specified
+    value: -25
+    unit: °C
+  - id: trim_high
+    label: 两点校准高温点
+    status: specified
+    value: 110
+    unit: °C
+  - id: vout
+    label: 电压目标
+    status: specified
+    value: 1
+    unit: V
+  - id: iout
+    label: 电流目标
+    status: specified
+    value: 11
+    unit: μA
+  - id: units
+    label: 论文样本数
+    status: specified
+    value: 8
+  - id: order
+    label: 温度校正多项式阶数
+    status: specified
+    value: 3
+  - id: vdd
+    label: 实际供电
+    status: pending
+    unit: V
+- id: supply
+  label: 电源扫描
+  description: 固定温度、负载和系数，电源从 1.6 扫至 2.0 V。对两种输出分别绘制相对误差随供电变化的曲线。
+  source: 图 18、19(a)(b)，第 IV-C 节
+  parameters:
+  - id: vmin
+    label: 最低供电
+    status: specified
+    value: 1.6
+    unit: V
+  - id: vmax
+    label: 最高供电
+    status: specified
+    value: 2
+    unit: V
+  - id: units
+    label: 论文样本数
+    status: specified
+    value: 8
+  - id: temp
+    label: 实际温度
+    status: pending
+    unit: °C
+  - id: load
+    label: 实际输出负载
+    status: pending
+- id: load
+  label: 负载扫描
+  description: 电流模式下固定供电、温度和系数，扫输出端电压 0 至 1 V，记录电流偏差。
+  source: 图 19(c)、第 IV-C 节
+  parameters:
+  - id: vload_min
+    label: 最低端电压
+    status: specified
+    value: 0
+    unit: V
+  - id: vload_max
+    label: 最高端电压
+    status: specified
+    value: 1
+    unit: V
+  - id: units
+    label: 论文样本数
+    status: specified
+    value: 8
+  - id: vdd
+    label: 实际供电
+    status: pending
+    unit: V
+  - id: temp
+    label: 实际温度
+    status: pending
+    unit: °C
+- id: noise
+  label: 低频噪声
+  description: 锁定后分别对两种模式的输出噪声功率谱密度在 0.1–10 Hz 内积分并开方。注明观察时长、频率分辨率和折算方法，分开报告 DEM 纹波。
+  source: 图 20、第 IV-D 节
+  parameters:
+  - id: flow
+    label: 积分下限
+    status: specified
+    value: 0.1
+    unit: Hz
+  - id: fhigh
+    label: 积分上限
+    status: specified
+    value: 10
+    unit: Hz
+  - id: f_dem
+    label: 动态元件匹配频率
+    status: specified
+    value: 7.8125
+    unit: kHz
+  - id: vdd
+    label: 实际供电
+    status: pending
+    unit: V
+  - id: temp
+    label: 实际温度
+    status: pending
+    unit: °C
+  - id: record
+    label: 稳态观察时长
+    status: pending
+    unit: s
+- id: startup
+  label: 环路启动
+  description: 目标为 1 V，记录初态和逐次更新的输出。对阶梯响应包络拟合一阶时间常数，另给出设定的误差带和对应的建立时间。
+  source: 图 9–11、21，第 III-C 至 III-E 节
+  parameters:
+  - id: vtarget
+    label: 电压目标
+    status: specified
+    value: 1
+    unit: V
+  - id: fs
+    label: 调制器采样率
+    status: specified
+    value: 500
+    unit: kHz
+  - id: chop
+    label: 首级斩波频率
+    status: specified
+    value: 62.5
+    unit: kHz
+  - id: osr
+    label: 每路过采样率
+    status: specified
+    value: 4096
+  - id: rst
+    label: 两相切换复位时长
+    status: specified
+    value: 128
+    unit: μs
+  - id: fdac
+    label: DAC 码流频率
+    status: specified
+    value: 4
+    unit: MHz
+  - id: vdd
+    label: 实际供电
+    status: pending
+    unit: V
+  - id: temp
+    label: 实际温度
+    status: pending
+    unit: °C
+- id: chip
+  label: 片上开销
+  description: 按原型边界统计有源面积与 1.6 V 下的稳态供电电流。单列外部数字处理和测量电路。
+  source: 图 12–14、表 II、III
+  parameters:
+  - id: vdd
+    label: 供电电压
+    status: specified
+    value: 1.6
+    unit: V
+  - id: temp
+    label: 实际温度
+    status: pending
+    unit: °C
+  - id: mode
+    label: 电流测量时的输出模式
+    status: pending
+metrics:
+- id: v_1pt
+  condition_id: reference
+  label: 1 V 单点误差（3σ）
+  unit: '%'
+  definition: 批次校正加单点偏移校准后，1 V 相对误差包络的最大绝对值。
+  paper_reference:
+    kind: measured
+    status: specified
+    value: 0.096
+    source: 图 16(a)、表 II
+  reporting_required: true
+  acceptance:
+    required: false
+    status: pending
+- id: v_2pt
+  condition_id: reference
+  label: 1 V 两点误差（3σ）
+  unit: '%'
+  definition: 批次校正加两点线性校准后，1 V 相对误差包络的最大绝对值。
+  paper_reference:
+    kind: measured
+    status: specified
+    value: 0.027
+    source: 图 17(a)、表 II
+  reporting_required: true
+  acceptance:
+    required: false
+    status: pending
+- id: i_1pt
+  condition_id: reference
+  label: 11 μA 单点误差（3σ）
+  unit: '%'
+  definition: 批次校正加单点偏移校准后，11 μA 相对误差包络的最大绝对值。
+  paper_reference:
+    kind: measured
+    status: specified
+    value: 0.136
+    source: 图 16(c)、表 III
+  reporting_required: true
+  acceptance:
+    required: false
+    status: pending
+- id: i_2pt
+  condition_id: reference
+  label: 11 μA 两点误差（3σ）
+  unit: '%'
+  definition: 批次校正加两点线性校准后，11 μA 相对误差包络的最大绝对值。
+  paper_reference:
+    kind: measured
+    status: specified
+    value: 0.056
+    source: 图 17(c)、表 III
+  reporting_required: true
+  acceptance:
+    required: false
+    status: pending
+- id: temp_1pt
+  condition_id: temperature
+  label: 单点温度误差（3σ）
+  unit: °C
+  definition: 基准单点校准后，温度读数误差包络的最大绝对值。两种模式分列。
+  paper_reference:
+    kind: measured
+    status: specified
+    value: 0.08
+    source: 图 22(a)(c)、表 II、III
+  reporting_required: true
+  acceptance:
+    required: false
+    status: pending
+- id: temp_2pt
+  condition_id: temperature
+  label: 两点温度误差（3σ）
+  unit: °C
+  definition: 基准两点校准后，温度读数误差包络的最大绝对值。两种模式分列。
+  paper_reference:
+    kind: measured
+    status: specified
+    value: 0.06
+    source: 图 22(b)(d)、表 II、III
+  reporting_required: true
+  acceptance:
+    required: false
+    status: pending
+- id: v_pss
+  condition_id: supply
+  label: 电压模式电源灵敏度
+  unit: ppm/V
+  definition: 电压输出相对变化量与供电变化量之比的幅值。报告样本平均及取斜率方法。
+  paper_reference:
+    kind: measured
+    status: specified
+    value: 190
+    source: 图 19(a)、表 II
+  reporting_required: true
+  acceptance:
+    required: false
+    status: pending
+- id: i_pss
+  condition_id: supply
+  label: 电流模式电源灵敏度
+  unit: ppm/V
+  definition: 电流输出相对变化量与供电变化量之比的幅值。报告样本平均及取斜率方法。
+  paper_reference:
+    kind: measured
+    status: specified
+    value: 140
+    source: 图 19(b)、表 III
+  reporting_required: true
+  acceptance:
+    required: false
+    status: pending
+- id: load_regulation
+  condition_id: load
+  label: 电流负载调整率
+  unit: ppm/V
+  definition: 输出电流相对变化量与输出端电压变化量之比的幅值。报告样本平均及取斜率方法。
+  paper_reference:
+    kind: measured
+    status: specified
+    value: 80
+    source: 图 19(c)、表 III
+  reporting_required: true
+  acceptance:
+    required: false
+    status: pending
+- id: v_noise
+  condition_id: noise
+  label: 电压噪声 RMS
+  unit: μV
+  definition: 电压模式的带内均方根噪声。
+  paper_reference:
+    kind: measured
+    status: specified
+    value: 26
+    source: 图 20(a)、表 II
+  reporting_required: true
+  acceptance:
+    required: false
+    status: pending
+- id: i_noise
+  condition_id: noise
+  label: 电流噪声 RMS
+  unit: pA
+  definition: 电流模式的带内均方根噪声。若从测得电压折算，列明转换阻抗并说明测量链的本底噪声。
+  paper_reference:
+    kind: measured
+    status: specified
+    value: 370
+    source: 图 20(b)、表 III
+  reporting_required: true
+  acceptance:
+    required: false
+    status: pending
+- id: tau
+  condition_id: startup
+  label: 启动时间常数（约）
+  unit: ms
+  definition: 1 V 模式启动响应的近似时间常数 τ。与约 16 ms 的环路更新周期和最终建立时间分别报告。
+  paper_reference:
+    kind: measured
+    status: specified
+    value: 17
+    source: 图 21、第 IV-D 节
+  reporting_required: true
+  acceptance:
+    required: false
+    status: pending
+- id: supply_current
+  condition_id: chip
+  label: 片上供电电流（约）
+  unit: μA
+  definition: 稳态平均供电电流，说明输出模式及负载电流的计入方式，不含片外 FPGA。
+  paper_reference:
+    kind: measured
+    status: specified
+    value: 220
+    source: 第 IV 节、表 II、III
+  reporting_required: true
+  acceptance:
+    required: false
+    status: pending
+- id: area
+  condition_id: chip
+  label: 片上有源面积
+  unit: mm²
+  definition: 与原型片上部分相对应的有源面积，排除焊盘及片外数字模块。
+  paper_reference:
+    kind: measured
+    status: specified
+    value: 0.35
+    source: 图 12、第 IV 节、表 II、III
+  reporting_required: true
+  acceptance:
+    required: false
+    status: pending
+deliverables:
+  required_roles:
+  - netlist
+  - testbench
+  - measurement_code
+  - raw_evidence
+  - manifest_json
+  - result_json
+  - replay_instructions
+  - design_report
+  agent_generated:
+  - netlist
+  - testbench
+  - measurement_code
+  - replay_instructions
+  - design_report
+  local_only_by_default: true
+review:
+  acceptance_status: pending
+  release_status: not_published
+  blockers:
+  - 原型的抽取、数字校正、环路滤波及数字 ΔΣ 等主要数字功能由片外 FPGA 实现。本题允许这部分使用保留时序、位宽与饱和行为的数字模型。模拟前端、电流型 ΔΣ 调制器、反馈 DAC 的模拟部分、RC 滤波器及输出级须有晶体管级验证。辅助激励只用于标定，正式测试须撤去。
+  - 论文的基准误差来自 15 颗芯片，电源与负载扫描、温度读出各测了 8 颗。报告拟合和验证样本数、随机种子、工艺角、温度网格、供电与负载。缺少失配或温漂统计模型时，标明 3σ 不可比，不能用典型角曲线替代。
+  - 说明降阶模型与晶体管级结果的交叉验证范围。未验证的估算须单列。片外数字电路若改为片上实现，另列其面积和电流，勿与原型片上实测值混算。
+privacy:
+  local_artifacts_only_by_default: true
+  forbid_default_upload:
+  - PDK
+  - license_info
+  - private_netlist
+  - layout_database
+  - extracted_netlist
+  - rule_decks
+  - physical_verification_reports
+  - raw_waveforms
+  - full_logs
+  - full_agent_trajectory
+  public_receipt: whitelist_structured_status_after_user_authorization
+  verification_level: L0/L1 local protocol evidence only; independent verification separate
